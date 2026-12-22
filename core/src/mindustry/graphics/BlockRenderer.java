@@ -343,9 +343,9 @@ public class BlockRenderer{
 
     public void invalidateTile(Tile tile){
         int avgx = (int)(camera.position.x / tilesize);
-        int avgy = (int)(camera.position.y / tilesize);
+        int avgy = (int)(camera.position.y / Hex.HEX_Y_STEP);
         int rangex = (int)(camera.width / tilesize / 2) + 3;
-        int rangey = (int)(camera.height / tilesize / 2) + 3;
+        int rangey = (int)(camera.height / Hex.HEX_Y_STEP / 2) + 3;
 
         if(Math.abs(avgx - tile.x) <= rangex && Math.abs(avgy - tile.y) <= rangey){
             lastCamY = lastCamX = -99; //invalidate camera position so blocks get updated
@@ -447,7 +447,7 @@ public class BlockRenderer{
         }
 
         Draw.shader(Shaders.darkness);
-        Draw.fbo(dark.getTexture(), world.width(), world.height(), tilesize, tilesize/2f);
+        Draw.rect(Draw.wrap(dark.getTexture()), world.width() * tilesize / 2f - tilesize / 2f, world.height() * Hex.HEX_Y_STEP / 2f - Hex.HEX_Y_STEP / 2f, world.width() * tilesize, -world.height() * Hex.HEX_Y_STEP);
         Draw.shader();
     }
 
@@ -463,11 +463,12 @@ public class BlockRenderer{
         if(brokenFade > 0.001f){
             for(BlockPlan plan : player.team().data().plans){
                 Block b = plan.block;
-                if(!camera.bounds(Tmp.r1).grow(tilesize * 2f).overlaps(Tmp.r2.setSize(b.size * tilesize).setCenter(plan.x * tilesize + b.offset, plan.y * tilesize + b.offset))) continue;
+                float px = Hex.worldX(plan.x, plan.y) + b.offset, py = Hex.worldY(plan.y) + b.offset;
+                if(!camera.bounds(Tmp.r1).grow(tilesize * 2f).overlaps(b.bounds(plan.x, plan.y, Tmp.r2))) continue;
 
                 Draw.alpha(0.33f * brokenFade);
                 Draw.mixcol(Color.white, 0.2f + Mathf.absin(Time.globalTime, 6f, 0.2f));
-                Draw.rect(b.fullIcon, plan.x * tilesize + b.offset, plan.y * tilesize + b.offset, b.rotate ? plan.rotation * 90 + plan.block.visualRotationOffset : 0f);
+                Draw.rect(b.fullIcon, px, py, b.rotate ? Hex.angle(plan.rotation) + plan.block.visualRotationOffset : 0f);
             }
             Draw.reset();
         }
@@ -503,8 +504,8 @@ public class BlockRenderer{
     public void drawShadows(){
         processShadows();
 
-        float ww = world.width() * tilesize, wh = world.height() * tilesize;
-        float x = camera.position.x + tilesize / 2f, y = camera.position.y + tilesize / 2f;
+        float ww = world.width() * tilesize, wh = world.height() * Hex.HEX_Y_STEP;
+        float x = camera.position.x + tilesize / 2f, y = camera.position.y + Hex.HEX_Y_STEP / 2f;
         float u = (x - camera.width / 2f) / ww,
         v = (y - camera.height / 2f) / wh,
         u2 = (x + camera.width / 2f) / ww,
@@ -521,10 +522,10 @@ public class BlockRenderer{
     /** Process all blocks to draw. */
     public void processBlocks(){
         int avgx = (int)(camera.position.x / tilesize);
-        int avgy = (int)(camera.position.y / tilesize);
+        int avgy = (int)(camera.position.y / Hex.HEX_Y_STEP);
 
         int rangex = (int)(camera.width / tilesize / 2);
-        int rangey = (int)(camera.height / tilesize / 2);
+        int rangey = (int)(camera.height / Hex.HEX_Y_STEP / 2);
 
         if(!state.isPaused()){
             int updates = updateFloors.size;

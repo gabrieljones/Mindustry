@@ -122,25 +122,26 @@ public class ItemBridge extends Block{
         super.drawPlace(x, y, rotation, valid);
 
         Tile link = findLink(x, y);
+        float wx = Hex.worldX(x, y), wy = Hex.worldY(y);
 
-        for(int i = 0; i < 4; i++){
+        for(int i = 0; i < 6; i++){
+            Point2 end = Hex.nearby(x, y, i, range, Tmp.p1);
             Drawf.dashLine(Pal.placing,
-            x * tilesize + Geometry.d4[i].x * (tilesize / 2f + 2),
-            y * tilesize + Geometry.d4[i].y * (tilesize / 2f + 2),
-            x * tilesize + Geometry.d4[i].x * (range) * tilesize,
-            y * tilesize + Geometry.d4[i].y * (range) * tilesize);
+            wx,
+            wy,
+            Hex.worldX(end.x, end.y),
+            Hex.worldY(end.y));
         }
 
         Draw.reset();
         Draw.color(Pal.placing);
         Lines.stroke(1f);
-        if(link != null && Math.abs(link.x - x) + Math.abs(link.y - y) > 1){
+        if(link != null && Hex.distance(link.x, link.y, x, y) > 1){
             int rot = link.absoluteRelativeTo(x, y);
-            float w = (link.x == x ? tilesize : Math.abs(link.x - x) * tilesize - tilesize);
-            float h = (link.y == y ? tilesize : Math.abs(link.y - y) * tilesize - tilesize);
-            Lines.rect((x + link.x) / 2f * tilesize - w / 2f, (y + link.y) / 2f * tilesize - h / 2f, w, h);
+            Drawf.dashLine(Pal.placing, wx, wy, link.worldx(), link.worldy());
 
-            Draw.rect("bridge-arrow", link.x * tilesize + Geometry.d4(rot).x * tilesize, link.y * tilesize + Geometry.d4(rot).y * tilesize, link.absoluteRelativeTo(x, y) * 90);
+            Tmp.v1.trns(Hex.angle(rot), tilesize);
+            Draw.rect("bridge-arrow", link.worldx() + Tmp.v1.x, link.worldy() + Tmp.v1.y, Hex.angle(rot));
         }
         Draw.reset();
     }
@@ -168,13 +169,7 @@ public class ItemBridge extends Block{
     }
 
     public boolean positionsValid(int x1, int y1, int x2, int y2, int baseRange){
-        if(x1 == x2){
-            return Math.abs(y1 - y2) <= baseRange;
-        }else if(y1 == y2){
-            return Math.abs(x1 - x2) <= baseRange;
-        }else{
-            return false;
-        }
+        return Hex.absoluteRelativeTo(x1, y1, x2, y2) != -1 && Hex.distance(x1, y1, x2, y2) <= baseRange;
     }
 
     public Tile findLink(int x, int y){
@@ -204,12 +199,12 @@ public class ItemBridge extends Block{
 
     @Override
     public void changePlacementPath(Seq<Point2> points, int rotation){
-        Placement.calculateNodes(points, this, rotation, (point, other) -> Math.max(Math.abs(point.x - other.x), Math.abs(point.y - other.y)) <= range);
+        Placement.calculateNodes(points, this, rotation, (point, other) -> positionsValid(point.x, point.y, other.x, other.y));
     }
 
     public class ItemBridgeBuild extends Building{
         public int link = -1;
-        public IntSeq incoming = new IntSeq(false, 4);
+        public IntSeq incoming = new IntSeq(false, 6);
         public float warmup;
         public float time = -8f, timeSpeed;
         public boolean wasMoved, moved, hadValidLink;
@@ -274,7 +269,7 @@ public class ItemBridge extends Block{
             Lines.square(ox, oy, 2f, 45f);
             Draw.mixcol(color);
             Draw.color();
-            Draw.rect(arrowRegion, x, y, rel * 90);
+            Draw.rect(arrowRegion, x, y, Hex.angle(rel));
             Draw.mixcol();
         }
 
@@ -282,9 +277,13 @@ public class ItemBridge extends Block{
         public void drawConfigure(){
             Drawf.select(x, y, tile.block().size * tilesize / 2f + 2f, Pal.accent);
 
-            for(int i = 1; i <= range; i++){
-                for(int j = 0; j < 4; j++){
-                    Tile other = tile.nearby(Geometry.d4[j].x * i, Geometry.d4[j].y * i);
+            for(int j = 0; j < 6; j++){
+                int cx = tile.x, cy = tile.y;
+                for(int i = 1; i <= range; i++){
+                    Point2 off = Hex.getOffset(cy, j);
+                    cx += off.x;
+                    cy += off.y;
+                    Tile other = world.tile(cx, cy);
                     if(linkValid(tile, other)){
                         boolean linked = other.pos() == link;
 
@@ -392,6 +391,7 @@ public class ItemBridge extends Block{
             if(Mathf.zero(Renderer.bridgeOpacity)) return;
 
             int i = relativeTo(other.x, other.y);
+            float angle = Hex.angle(i);
 
             if(pulse){
                 Draw.color(Color.white, Color.black, Mathf.absin(Time.time, 6f, 0.07f));
@@ -401,8 +401,8 @@ public class ItemBridge extends Block{
 
             Draw.alpha((fadeIn ? Math.max(warmup, 0.25f) : 1f) * Renderer.bridgeOpacity);
 
-            Draw.rect(endRegion, x, y, i * 90 + 90);
-            Draw.rect(endRegion, other.drawx(), other.drawy(), i * 90 + 270);
+            Draw.rect(endRegion, x, y, angle + 90f);
+            Draw.rect(endRegion, other.drawx(), other.drawy(), angle + 270f);
 
             Lines.stroke(bridgeWidth);
 
@@ -414,19 +414,21 @@ public class ItemBridge extends Block{
             other.worldx() - Tmp.v1.x,
             other.worldy() - Tmp.v1.y, false);
 
-            int dist = Math.max(Math.abs(other.x - tile.x), Math.abs(other.y - tile.y)) - 1;
+            int dist = Hex.distance(tile.x, tile.y, other.x, other.y) - 1;
 
             Draw.color();
 
             if(Lod.l1){
-                int arrows = (int)(dist * tilesize / arrowSpacing), dx = Geometry.d4x(i), dy = Geometry.d4y(i);
+                int arrows = (int)(dist * tilesize / arrowSpacing);
+                Tmp.v2.trns(angle, 1f);
+                float dx = Tmp.v2.x, dy = Tmp.v2.y;
 
                 for(int a = 0; a < arrows; a++){
                     Draw.alpha(Mathf.absin(a - time / arrowTimeScl, arrowPeriod, 1f) * warmup * Renderer.bridgeOpacity * Lod.alpha1);
                     Draw.rect(arrowRegion,
                     x + dx * (tilesize / 2f + a * arrowSpacing + arrowOffset),
                     y + dy * (tilesize / 2f + a * arrowSpacing + arrowOffset),
-                    i * 90f);
+                    angle);
                 }
             }
 

@@ -106,7 +106,7 @@ public class Router extends Block{
                 unit.team(team);
                 unit.set(x, y);
 
-                int angle = Mathf.mod((int)((angleTo(unit.aimX(), unit.aimY()) + 45) / 90), 4);
+                int angle = Hex.angleToDir(angleTo(unit.aimX(), unit.aimY()));
 
                 if(unit.isShooting()){
                     Building other = nearby(angle);

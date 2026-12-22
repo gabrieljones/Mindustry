@@ -30,19 +30,21 @@ public class DrawPulseShape extends DrawBlock{
         if(layer > 0) Draw.z(layer);
 
         float f = 1f - (Time.time / timeScl) % 1f;
-        float rad = build.block.size * tilesize / 2f * radiusScl;
+        float rad = (build.block.size * 2 - 1) * tilesize / 2f * radiusScl;
 
         Draw.color(color);
         Lines.stroke((stroke * f + minStroke) * build.warmup());
 
         if(square){
-            Lines.square(build.x + x, build.y + y, Math.min(1f + (1f - f) * rad, rad));
+            Lines.poly(build.x + x, build.y + y, 6, Math.min(1f + (1f - f) * rad, rad), 30f);
         }else{
             float r = Math.max(0f, Mathf.clamp(2f - f * 2f) * rad - f - 0.2f), w = Mathf.clamp(0.5f - f) * rad * 2f;
             Lines.beginLine();
-            for(int i = 0; i < 4; i++){
-                Lines.linePoint(build.x + x + Geometry.d4(i).x * r + Geometry.d4(i).y * w, build.y + y + Geometry.d4(i).y * r - Geometry.d4(i).x * w);
-                if(f < 0.5f) Lines.linePoint(build.x + x + Geometry.d4(i).x * r - Geometry.d4(i).y * w, build.y + y + Geometry.d4(i).y * r + Geometry.d4(i).x * w);
+            for(int i = 0; i < 6; i++){
+                float angle = i * 60f;
+                float dx = Mathf.cosDeg(angle), dy = Mathf.sinDeg(angle);
+                Lines.linePoint(build.x + x + dx * r + dy * w, build.y + y + dy * r - dx * w);
+                if(f < 0.5f) Lines.linePoint(build.x + x + dx * r - dy * w, build.y + y + dy * r + dx * w);
             }
             Lines.endLine(true);
         }

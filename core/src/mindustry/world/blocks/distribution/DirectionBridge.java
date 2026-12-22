@@ -54,13 +54,13 @@ public class DirectionBridge extends Block{
     @Override
     public void drawPlanRegion(BuildPlan plan, Eachable<BuildPlan> list){
         Draw.rect(region, plan.drawx(), plan.drawy());
-        Draw.rect(dirRegion, plan.drawx(), plan.drawy(), plan.rotation * 90);
+        Draw.rect(dirRegion, plan.drawx(), plan.drawy(), Hex.angle(plan.rotation));
     }
 
     private static BuildPlan currentPlan, otherPlan;
     private Boolf<BuildPlan> planFinder = other -> {
-        if(other.block == this && currentPlan != other && Mathf.clamp(other.x - currentPlan.x, -1, 1) == Geometry.d4x(currentPlan.rotation) && Mathf.clamp(other.y - currentPlan.y, -1, 1) == Geometry.d4y(currentPlan.rotation)){
-            int dst = Math.max(Math.abs(other.x - currentPlan.x), Math.abs(other.y - currentPlan.y));
+        if(other.block == this && currentPlan != other && Hex.absoluteRelativeTo(currentPlan.x, currentPlan.y, other.x, other.y) == currentPlan.rotation){
+            int dst = Hex.distance(currentPlan.x, currentPlan.y, other.x, other.y);
             if(dst <= otherDst){
                 otherPlan = other;
                 otherDst = dst;
@@ -88,34 +88,32 @@ public class DirectionBridge extends Block{
 
     @Override
     public void changePlacementPath(Seq<Point2> points, int rotation){
-        Placement.calculateNodes(points, this, rotation, (point, other) -> Math.max(Math.abs(point.x - other.x), Math.abs(point.y - other.y)) <= range);
+        Placement.calculateNodes(points, this, rotation, (point, other) -> positionsValid(point.x, point.y, other.x, other.y));
     }
 
     public void drawPlace(int x, int y, int rotation, boolean valid, boolean line){
         int length = range;
+        float wx = Hex.worldX(x, y), wy = Hex.worldY(y);
 
         if(line){
             //find input links
-            for(int d = 0; d < 4; d++){
-                if(d == (rotation+2)%4) continue;
+            for(int d = 0; d < 6; d++){
+                if(d == Hex.opposite(rotation)) continue;
 
-                int dx = Geometry.d4x(d), dy = Geometry.d4y(d);
-
+                int backDir = Hex.opposite(d);
+                int cx = x, cy = y;
                 for(int i = 1; i <= range; i++){
-                    Tile other = world.tile(x - dx * i, y - dy * i);
+                    Point2 off = Hex.getOffset(cy, backDir);
+                    cx += off.x;
+                    cy += off.y;
+                    Tile other = world.tile(cx, cy);
 
                     if(other != null && other.build instanceof DirectionBridgeBuild build && build.block == this && build.team == player.team()){
                         if(build.rotation == d){
                             var from = other.build;
 
-                            Drawf.dashLine(Pal.place,
-                            from.x + dx * (tilesize / 2f + 2),
-                            from.y + dy * (tilesize / 2f + 2),
-                            from.x + dx * (i) * tilesize,
-                            from.y + dy * (i) * tilesize
-                            );
-
-                            Drawf.square(from.x, from.y, from.block.size * tilesize/2f + 2.5f, 0f, Pal.place);
+                            Drawf.dashLine(Pal.place, from.x, from.y, wx, wy);
+                            Drawf.square(from.x, from.y, (from.block.size * 2 - 1) * tilesize/2f + 2.5f, 0f, Pal.place);
                         }
                         //always stop when a bridge is encountered, as it blocks incoming bridges from this side
                         break;
@@ -125,11 +123,17 @@ public class DirectionBridge extends Block{
         }
 
         Building found = null;
-        int dx = Geometry.d4x(rotation), dy = Geometry.d4y(rotation);
+        int endX = x, endY = y;
+        int cx = x, cy = y;
 
         //find the output link
         for(int i = 1; i <= range; i++){
-            Tile other = world.tile(x + dx * i, y + dy * i);
+            Point2 off = Hex.getOffset(cy, rotation);
+            cx += off.x;
+            cy += off.y;
+            endX = cx;
+            endY = cy;
+            Tile other = world.tile(cx, cy);
 
             if(other != null && other.build instanceof DirectionBridgeBuild build && build.block == this && build.team == player.team()){
                 length = i;
@@ -140,16 +144,16 @@ public class DirectionBridge extends Block{
 
         if(line || found != null){
             Drawf.dashLine(Pal.placing,
-            x * tilesize + dx * (tilesize / 2f + 2),
-            y * tilesize + dy * (tilesize / 2f + 2),
-            x * tilesize + dx * (length) * tilesize,
-            y * tilesize + dy * (length) * tilesize
+            wx,
+            wy,
+            found != null ? found.x : Hex.worldX(endX, endY),
+            found != null ? found.y : Hex.worldY(endY)
             );
         }
 
         if(found != null){
             if(line){
-                Drawf.square(found.x, found.y, found.block.size * tilesize/2f + 2.5f, 0f);
+                Drawf.square(found.x, found.y, (found.block.size * 2 - 1) * tilesize/2f + 2.5f, 0f);
             }else{
                 Drawf.square(found.x, found.y, 2f);
             }
@@ -169,7 +173,7 @@ public class DirectionBridge extends Block{
         angle = Angles.angle(x1, y1, x2, y2),
         cx = (x1 + x2)/2f,
         cy = (y1 + y2)/2f,
-        len = Math.max(Math.abs(x1 - x2), Math.abs(y1 - y2)) - size * tilesize;
+        len = Mathf.dst(x1, y1, x2, y2) - size * tilesize;
 
         Draw.rect(bridgeRegion, cx, cy, len, bridgeRegion.height * bridgeRegion.scl(), angle);
         if(liquidColor != null){
@@ -187,8 +191,9 @@ public class DirectionBridge extends Block{
 
         if(Lod.l1){
             Draw.alpha(Lod.alpha1);
+            Tmp.v1.trns(angle, 1f);
             for(float i = 6f; i <= len + size * tilesize - 5f; i += 5f){
-                Draw.rect(arrowRegion, x1 + Geometry.d4x(rotation) * i, y1 + Geometry.d4y(rotation) * i, angle);
+                Draw.rect(arrowRegion, x1 + Tmp.v1.x * i, y1 + Tmp.v1.y * i, angle);
             }
         }
 
@@ -196,17 +201,11 @@ public class DirectionBridge extends Block{
     }
 
     public boolean positionsValid(int x1, int y1, int x2, int y2){
-        if(x1 == x2){
-            return Math.abs(y1 - y2) <= range;
-        }else if(y1 == y2){
-            return Math.abs(x1 - x2) <= range;
-        }else{
-            return false;
-        }
+        return Hex.absoluteRelativeTo(x1, y1, x2, y2) != -1 && Hex.distance(x1, y1, x2, y2) <= range;
     }
 
     public class DirectionBridgeBuild extends Building{
-        public DirectionBridgeBuild[] occupied = new DirectionBridgeBuild[4];
+        public DirectionBridgeBuild[] occupied = new DirectionBridgeBuild[6];
         public @Nullable DirectionBridgeBuild lastLink;
 
         @Override
@@ -228,20 +227,12 @@ public class DirectionBridge extends Block{
         public void drawSelect(){
             drawPlace(tile.x, tile.y, rotation, true, false);
             //draw incoming bridges
-            for(int dir = 0; dir < 4; dir++){
+            for(int dir = 0; dir < 6; dir++){
                 if(dir != rotation){
-                    int dx = Geometry.d4x(dir), dy = Geometry.d4y(dir);
-                    Building found = occupied[(dir + 2) % 4];
+                    Building found = occupied[Hex.opposite(dir)];
 
                     if(found != null){
-                        int length = Math.max(Math.abs(found.tileX() - tileX()), Math.abs(found.tileY() - tileY()));
-                        Drawf.dashLine(Pal.place,
-                        found.x - dx * (tilesize / 2f + 2),
-                        found.y - dy * (tilesize / 2f + 2),
-                        found.x - dx * (length) * tilesize,
-                        found.y - dy * (length) * tilesize
-                        );
-
+                        Drawf.dashLine(Pal.place, found.x, found.y, x, y);
                         Drawf.square(found.x, found.y, 2f, 45f, Pal.place);
                     }
                 }
@@ -250,8 +241,12 @@ public class DirectionBridge extends Block{
 
         @Nullable
         public DirectionBridgeBuild findLink(){
+            int cx = tile.x, cy = tile.y;
             for(int i = 1; i <= range; i++){
-                Tile other = tile.nearby(Geometry.d4x(rotation) * i, Geometry.d4y(rotation) * i);
+                Point2 off = Hex.getOffset(cy, rotation);
+                cx += off.x;
+                cy += off.y;
+                Tile other = world.tile(cx, cy);
                 if(other != null && other.build instanceof DirectionBridgeBuild build && build.block == DirectionBridge.this && build.team == team){
                     return build;
                 }

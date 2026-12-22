@@ -727,13 +727,13 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
         if(build == null) return;
 
         if(net.server() && (!Units.canInteract(player, build) ||
-        !netServer.admins.allowAction(player, ActionType.rotate, build.tile, action -> action.rotation = Mathf.mod(build.rotation + Mathf.sign(direction), 4)))){
+        !netServer.admins.allowAction(player, ActionType.rotate, build.tile, action -> action.rotation = Hex.modDir(build.rotation + Mathf.sign(direction))))){
             throw new ValidateException(player, "Player cannot rotate a block.");
         }
 
         if(player != null) build.updateLastAccess(player);
         int previous = build.rotation;
-        build.rotation = Mathf.mod(build.rotation + Mathf.sign(direction), 4);
+        build.rotation = Hex.modDir(build.rotation + Mathf.sign(direction));
         build.updateProximity();
         build.noSleep();
         Fx.rotateBlock.at(build.x, build.y, build.block.size);
@@ -1613,19 +1613,11 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
                 p.set(Mathf.floor(cx - off), Mathf.floor(cy - off));
             });
 
-            //rotate actual plan, centered on its multiblock position
-            float wx = (plan.x - ox) * tilesize + plan.block.offset, wy = (plan.y - oy) * tilesize + plan.block.offset;
-            float x = wx;
-            if(direction >= 0){
-                wx = -wy;
-                wy = x;
-            }else{
-                wx = wy;
-                wy = -x;
-            }
-            plan.x = World.toTile(wx - plan.block.offset) + ox;
-            plan.y = World.toTile(wy - plan.block.offset) + oy;
-            plan.rotation = plan.block.planRotation(Mathf.mod(plan.rotation + direction, 4));
+            //rotate actual plan around schematic origin in hex space
+            Point2 rotated = Hex.rotateAround(plan.x, plan.y, ox, oy, direction, Tmp.p1);
+            plan.x = rotated.x;
+            plan.y = rotated.y;
+            plan.rotation = plan.block.planRotation(Hex.modDir(plan.rotation + direction));
         });
     }
 
@@ -2127,31 +2119,36 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
 
     /** Returns the tile at the specified MOUSE coordinates. */
     Tile tileAt(float x, float y){
-        return world.tile(tileX(x), tileY(y));
+        Vec2 vec = Core.input.mouseWorld(x, y);
+        if(selectedBlock()){
+            vec.sub(block.offset, block.offset);
+        }
+        Point2 p = Hex.worldToTile(vec.x, vec.y, Tmp.p1);
+        return world.tile(p.x, p.y);
     }
 
     int rawTileX(){
-        return World.toTile(Core.input.mouseWorld().x);
+        return Hex.worldToTile(Core.input.mouseWorld().x, Core.input.mouseWorld().y, Tmp.p1).x;
     }
 
     int rawTileY(){
-        return World.toTile(Core.input.mouseWorld().y);
+        return Hex.worldToTile(Core.input.mouseWorld().x, Core.input.mouseWorld().y, Tmp.p1).y;
     }
 
     int tileX(float cursorX){
-        Vec2 vec = Core.input.mouseWorld(cursorX, 0);
+        Vec2 vec = Core.input.mouseWorld(cursorX, Core.input.mouseY());
         if(selectedBlock()){
             vec.sub(block.offset, block.offset);
         }
-        return World.toTile(vec.x);
+        return Hex.worldToTile(vec.x, vec.y, Tmp.p1).x;
     }
 
     int tileY(float cursorY){
-        Vec2 vec = Core.input.mouseWorld(0, cursorY);
+        Vec2 vec = Core.input.mouseWorld(Core.input.mouseX(), cursorY);
         if(selectedBlock()){
             vec.sub(block.offset, block.offset);
         }
-        return World.toTile(vec.y);
+        return Hex.worldToTile(vec.x, vec.y, Tmp.p1).y;
     }
 
     /** Forces the camera to a position and enables panning on desktop. */
@@ -2439,10 +2436,11 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
     }
 
     public void drawArrow(Block block, int x, int y, int rotation, boolean valid){
-        float trns = (block.size / 2) * tilesize;
-        int dx = Geometry.d4(rotation).x, dy = Geometry.d4(rotation).y;
-        float offsetx = x * tilesize + block.offset + dx*trns;
-        float offsety = y * tilesize + block.offset + dy*trns;
+        float trns = (block.size - 0.5f) * tilesize;
+        float angle = Hex.angle(rotation);
+        Tmp.v1.trns(angle, trns);
+        float offsetx = Hex.worldX(x, y) + block.offset + Tmp.v1.x;
+        float offsety = Hex.worldY(y) + block.offset + Tmp.v1.y;
 
         Draw.color(!valid ? Pal.removeBack : Pal.accentBack);
         TextureRegion regionArrow = Core.atlas.find("place-arrow");
@@ -2452,7 +2450,7 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
         offsety - 1,
         regionArrow.width * regionArrow.scl(),
         regionArrow.height * regionArrow.scl(),
-        rotation * 90 - 90);
+        angle - 90f);
 
         Draw.color(!valid ? Pal.remove : Pal.accent);
         Draw.rect(regionArrow,
@@ -2460,7 +2458,7 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
         offsety,
         regionArrow.width * regionArrow.scl(),
         regionArrow.height * regionArrow.scl(),
-        rotation * 90 - 90);
+        angle - 90f);
     }
 
     void iterateLine(int startX, int startY, int endX, int endY, Cons<PlaceLine> cons){
@@ -2501,10 +2499,10 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
             block.changePlacementPath(points, rotation, diagonal);
         }
 
-        float angle = Angles.angle(startX, startY, endX, endY);
+        float angle = Angles.angle(Hex.worldX(startX, startY), Hex.worldY(startY), Hex.worldX(endX, endY), Hex.worldY(endY));
         int baseRotation = rotation;
         if(!overrideLineRotation || diagonal){
-            baseRotation = (startX == endX && startY == endY) ? rotation : ((int)((angle + 45) / 90f)) % 4;
+            baseRotation = (startX == endX && startY == endY) ? rotation : Hex.angleToDir(angle);
         }
 
         Tmp.r3.set(-1, -1, 0, 0);
@@ -2512,7 +2510,7 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
         for(int i = 0; i < points.size; i++){
             Point2 point = points.get(i);
 
-            if(block != null && Tmp.r2.setSize(block.size * tilesize).setCenter(point.x * tilesize + block.offset, point.y * tilesize + block.offset).overlaps(Tmp.r3)){
+            if(block != null && block.bounds(point.x, point.y, Tmp.r2).overlaps(Tmp.r3)){
                 continue;
             }
 
@@ -2538,7 +2536,9 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
             line.last = next == null;
             cons.get(line);
 
-            Tmp.r3.setSize(block.size * tilesize).setCenter(point.x * tilesize + block.offset, point.y * tilesize + block.offset);
+            if(block != null){
+                block.bounds(point.x, point.y, Tmp.r3);
+            }
         }
     }
 

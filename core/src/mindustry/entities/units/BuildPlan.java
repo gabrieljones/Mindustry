@@ -140,11 +140,11 @@ public class BuildPlan implements Position, QuadTreeObject{
     }
 
     public float drawx(){
-        return x*tilesize + (block == null ? 0 : block.offset);
+        return Hex.worldX(x, y) + (block == null ? 0 : block.offset);
     }
 
     public float drawy(){
-        return y*tilesize + (block == null ? 0 : block.offset);
+        return Hex.worldY(y) + (block == null ? 0 : block.offset);
     }
 
     public boolean isDone(){
@@ -169,9 +169,9 @@ public class BuildPlan implements Position, QuadTreeObject{
     @Override
     public void hitbox(Rect out){
         if(block != null){
-            out.setCentered(x * tilesize + block.offset, y * tilesize + block.offset, block.size * tilesize);
+            block.bounds(x, y, out);
         }else{
-            out.setCentered(x * tilesize, y * tilesize, tilesize);
+            out.setCentered(Hex.worldX(x, y), Hex.worldY(y), tilesize);
         }
     }
 

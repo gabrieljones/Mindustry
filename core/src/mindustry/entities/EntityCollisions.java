@@ -75,13 +75,15 @@ public class EntityCollisions{
         r1.x += deltax;
         r1.y += deltay;
 
-        int tilex = Math.round((r1.x + r1.width / 2) / tilesize), tiley = Math.round((r1.y + r1.height / 2) / tilesize);
+        Point2 center = Hex.worldToTile(r1.x + r1.width / 2f, r1.y + r1.height / 2f, Tmp.p1);
+        int tilex = center.x, tiley = center.y;
+        int ry = r + 1;
 
-        for(int dx = -r; dx <= r; dx++){
-            for(int dy = -r; dy <= r; dy++){
+        for(int dx = -r - 1; dx <= r + 1; dx++){
+            for(int dy = -ry; dy <= ry; dy++){
                 int wx = dx + tilex, wy = dy + tiley;
                 if(solidCheck.solid(wx, wy)){
-                    tmp.setSize(tilesize).setCenter(wx * tilesize, wy * tilesize);
+                    tmp.setSize(tilesize, Hex.HEX_Y_STEP).setCenter(Hex.worldX(wx, wy), Hex.worldY(wy));
 
                     if(tmp.overlaps(r1)){
                         Vec2 v = Geometry.overlap(r1, tmp, x);
@@ -99,18 +101,17 @@ public class EntityCollisions{
         if(solidChecker == null) return false;
 
         rect.getCenter(vector);
-        int r = Math.max(Math.round(r1.width / tilesize), 1);
+        int r = Math.max(Math.round(Math.max(rect.width, rect.height) / tilesize), 1);
 
-        //assumes tiles are centered
-        int tilex = Math.round(vector.x / tilesize);
-        int tiley = Math.round(vector.y / tilesize);
+        Point2 center = Hex.worldToTile(vector.x, vector.y, Tmp.p1);
+        int tilex = center.x, tiley = center.y;
+        int ry = r + 1;
 
-        for(int dx = -r; dx <= r; dx++){
-            for(int dy = -r; dy <= r; dy++){
+        for(int dx = -r - 1; dx <= r + 1; dx++){
+            for(int dy = -ry; dy <= ry; dy++){
                 int wx = dx + tilex, wy = dy + tiley;
                 if(solidChecker.solid(wx, wy)){
-
-                    if(r2.setCentered(wx * tilesize, wy * tilesize, tilesize).overlaps(rect)){
+                    if(r2.setCentered(Hex.worldX(wx, wy), Hex.worldY(wy), tilesize, Hex.HEX_Y_STEP).overlaps(rect)){
                         return true;
                     }
                 }

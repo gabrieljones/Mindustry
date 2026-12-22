@@ -42,7 +42,7 @@ tasks.register('tileImages'){
 }
 
 tasks.register('pack'){
-    dependsOn = [classes, configurations.runtimeClasspath]
+    dependsOn = [classes, configurations.runtimeClasspath, 'genHexagons']
 
     doLast{
         //cleanup old sprites
@@ -54,6 +54,17 @@ tasks.register('pack'){
         copy{
             from "../core/assets-raw/sprites/"
             into "../core/assets-raw/sprites_out/"
+        }
+
+        //overwrite with generated hex block sprites
+        copy{
+            from "../core/assets-raw/sprites/blocks-hex/"
+            into "../core/assets-raw/sprites_out/blocks/"
+        }
+
+        //remove blocks-hex directory to avoid duplicate sprites in atlas
+        delete{
+            delete "../core/assets-raw/sprites_out/blocks-hex/"
         }
 
         new File(rootDir, "core/build/last_pack_version").text = versionNumber
@@ -292,4 +303,28 @@ tasks.register('updateBundles'){
             child.writeString(result.toString())
         })
     }
+}
+
+tasks.register('hexMesh', JavaExec){
+    dependsOn classes
+    mainClass = "mindustry.tools.HexMesher"
+    classpath = sourceSets.main.runtimeClasspath
+    standardInput = System.in
+    workingDir = "../"
+}
+
+tasks.register('vectorize', JavaExec){
+    dependsOn classes
+    mainClass = "mindustry.tools.RasterToVector"
+    classpath = sourceSets.main.runtimeClasspath
+    standardInput = System.in
+    workingDir = "../"
+}
+
+tasks.register('genHexagons', JavaExec){
+    dependsOn classes
+    mainClass = "mindustry.tools.HexagonConverter"
+    classpath = sourceSets.main.runtimeClasspath
+    args = ["../core/assets-raw/sprites/blocks", "../core/assets-raw/sprites/blocks-hex"]
+    workingDir = "."
 }

@@ -20,8 +20,8 @@ public class DrawLiquidOutputs extends DrawBlock{
         for(int i = 0; i < crafter.outputLiquids.length; i++){
             int side = i < crafter.liquidOutputDirections.length ? crafter.liquidOutputDirections[i] : -1;
             if(side != -1){
-                int realRot = (side + build.rotation) % 4;
-                Draw.rect(liquidOutputRegions[realRot > 1 ? 1 : 0][i], build.x, build.y, realRot * 90);
+                int realRot = Hex.modDir(side + build.rotation);
+                Draw.rect(liquidOutputRegions[realRot > 2 ? 1 : 0][i], build.x, build.y, realRot * 60f);
             }
         }
     }
@@ -34,8 +34,8 @@ public class DrawLiquidOutputs extends DrawBlock{
         for(int i = 0; i < crafter.outputLiquids.length; i++){
             int side = i < crafter.liquidOutputDirections.length ? crafter.liquidOutputDirections[i] : -1;
             if(side != -1){
-                int realRot = (side + plan.rotation) % 4;
-                Draw.rect(liquidOutputRegions[realRot > 1 ? 1 : 0][i], plan.drawx(), plan.drawy(), realRot * 90);
+                int realRot = Hex.modDir(side + plan.rotation);
+                Draw.rect(liquidOutputRegions[realRot > 2 ? 1 : 0][i], plan.drawx(), plan.drawy(), realRot * 60f);
             }
         }
     }

@@ -91,9 +91,10 @@ public class Wall extends Block{
         protected void updateAutotileBits(){
             int prev = autotileBits;
             autotileBits = 0;
-            for(int i = 0; i < 8; i++){
-                int dx = Geometry.d8[i].x, dy = Geometry.d8[i].y;
-                Tile other = tile.nearby(dx * size, dy * size);
+            int step = size * 2 - 1;
+            for(int i = 0; i < 6; i++){
+                Point2 p = Hex.nearby(tile.x, tile.y, i, step, Tmp.p1);
+                Tile other = world.tile(p.x, p.y);
                 if(other != null && other.build != null && other.build.block == block && other.build.team == team){
                     autotileBits |= (1 << i);
                 }
@@ -102,9 +103,10 @@ public class Wall extends Block{
         }
 
         protected void updateOtherBits(){
-            for(int i = 0; i < 8; i++){
-                int dx = Geometry.d8[i].x, dy = Geometry.d8[i].y;
-                Tile other = tile.nearby(dx * size, dy * size);
+            int step = size * 2 - 1;
+            for(int i = 0; i < 6; i++){
+                Point2 p = Hex.nearby(tile.x, tile.y, i, step, Tmp.p1);
+                Tile other = world.tile(p.x, p.y);
                 if(other != null && other.build != null && other.isCenter() && other.build.block == block && other.build.team == team && other.build instanceof WallBuild w){
                     w.updateAutotileBits();
                 }

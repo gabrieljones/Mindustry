@@ -166,3 +166,5 @@ core/assets/logicids.dat
 ios/robovm-plugin/
 .claude/
 arc/
+core/assets-raw/sprites/blocks-hex/
+core/assets-raw/sprites_hex/

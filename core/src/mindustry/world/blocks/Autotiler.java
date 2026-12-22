@@ -18,22 +18,21 @@ public interface Autotiler{
      */
     class AutotilerHolder{
         static final int[] blendresult = new int[5];
-        static final BuildPlan[] directionals = new BuildPlan[4];
+        static final BuildPlan[] directionals = new BuildPlan[6];
 
         static BuildPlan plan;
         static final Boolf<BuildPlan> blendFinder = other -> {
             if(other.breaking || other == plan) return false;
 
-            int i = 0;
-            for(Point2 point : Geometry.d4){
-                int x = plan.x + point.x, y = plan.y + point.y;
-                if(x >= other.x -(other.block.size - 1) / 2 && x <= other.x + (other.block.size / 2) && y >= other.y -(other.block.size - 1) / 2 && y <= other.y + (other.block.size / 2)){
+            int radius = other.block.size - 1;
+            for(int i = 0; i < 6; i++){
+                int x = Hex.nearbyX(plan.x, plan.y, i), y = Hex.nearbyY(plan.y, i);
+                if(Hex.distance(x, y, other.x, other.y) <= radius){
                     directionals[i] = other;
                 }
-                i++;
             }
 
-            //this technically doesn't "find" anything, since it needs to scan up to 4 conveyors in every direction.
+            //this technically doesn't "find" anything, since it needs to scan up to 6 neighbors in every direction.
             return false;
         };
     }
@@ -80,7 +79,7 @@ public interface Autotiler{
 
         Arrays.fill(directionals, null);
         AutotilerHolder.plan = plan;
-        Block.findPlan(list, plan.x, plan.y, plan.block.size + 2, AutotilerHolder.blendFinder);
+        Block.findPlan(list, plan.x, plan.y, plan.block.size * 2 + 2, AutotilerHolder.blendFinder);
 
         return buildBlending(plan.tile(), plan.rotation, directionals, plan.worldContext);
     }
@@ -95,7 +94,7 @@ public interface Autotiler{
      *   - 4: straight (top)
      * [1]: X scale
      * [2]: Y scale
-     * [3]: a 4-bit mask with bits 0-3 indicating blend state in that direction (0 being 0 degrees, 1 being 90, etc)
+     * [3]: a 6-bit mask with bits 0-5 indicating blend state in that relative hex direction
      * [4]: same as [3] but only blends with non-square sprites
      * */
     default int[] buildBlending(Tile tile, int rotation, BuildPlan[] directional, boolean world){
@@ -103,13 +102,17 @@ public interface Autotiler{
         blendresult[0] = 0;
         blendresult[1] = blendresult[2] = 1;
 
+        boolean right = blends(tile, rotation, directional, 1, world) || blends(tile, rotation, directional, 2, world);
+        boolean left = blends(tile, rotation, directional, 5, world) || blends(tile, rotation, directional, 4, world);
+        boolean back = blends(tile, rotation, directional, 3, world);
+
         int num =
-        (blends(tile, rotation, directional, 2, world) && blends(tile, rotation, directional, 1, world) && blends(tile, rotation, directional, 3, world)) ? 0 :
-        (blends(tile, rotation, directional, 1, world) && blends(tile, rotation, directional, 3, world)) ? 1 :
-        (blends(tile, rotation, directional, 1, world) && blends(tile, rotation, directional, 2, world)) ? 2 :
-        (blends(tile, rotation, directional, 3, world) && blends(tile, rotation, directional, 2, world)) ? 3 :
-        blends(tile, rotation, directional, 1, world) ? 4 :
-        blends(tile, rotation, directional, 3, world) ? 5 :
+        (back && right && left) ? 0 :
+        (right && left) ? 1 :
+        (right && back) ? 2 :
+        (left && back) ? 3 :
+        right ? 4 :
+        left ? 5 :
         -1;
         transformCase(num, blendresult);
 
@@ -117,7 +120,7 @@ public interface Autotiler{
 
         blendresult[3] = 0;
 
-        for(int i = 0; i < 4; i++){
+        for(int i = 0; i < 6; i++){
             if(blends(tile, rotation, directional, i, world)){
                 blendresult[3] |= (1 << i);
             }
@@ -127,8 +130,8 @@ public interface Autotiler{
 
         blendresult[4] = 0;
 
-        for(int i = 0; i < 4; i++){
-            int realDir = Mathf.mod(rotation - i, 4);
+        for(int i = 0; i < 6; i++){
+            int realDir = Hex.modDir(rotation - i);
             if(blends(tile, rotation, directional, i, world) && (tile != null && tile.nearbyBuild(realDir) != null && !tile.nearbyBuild(realDir).block.squareSprite)){
                 blendresult[4] |= (1 << i);
             }
@@ -173,11 +176,11 @@ public interface Autotiler{
      * @return If position 1 is facing position 2 at a certain angle
      */
     default boolean facing(int x, int y, int rotation, int x2, int y2){
-        return Point2.equals(x + Geometry.d4(rotation).x,y + Geometry.d4(rotation).y, x2, y2);
+        return Point2.equals(Hex.nearbyX(x, y, rotation), Hex.nearbyY(y, rotation), x2, y2);
     }
 
     default boolean blends(Tile tile, int rotation, @Nullable BuildPlan[] directional, int direction, boolean checkWorld){
-        int realDir = Mathf.mod(rotation - direction, 4);
+        int realDir = Hex.modDir(rotation - direction);
         if(directional != null && directional[realDir] != null){
             BuildPlan req = directional[realDir];
             if(blends(tile, rotation, req.x, req.y, req.rotation, req.block)){
@@ -190,20 +193,21 @@ public interface Autotiler{
 
     // TODO docs -- use for direction?
     default boolean blends(Tile tile, int rotation, int direction){
-        Building other = tile.nearbyBuild(Mathf.mod(rotation - direction, 4));
+        if(tile == null) return false;
+        Building other = tile.nearbyBuild(Hex.modDir(rotation - direction));
         return other != null && other.team == tile.team() && blends(tile, rotation, other.tileX(), other.tileY(), other.rotation, other.block);
     }
 
     default boolean blendsArmored(Tile tile, int rotation, int otherx, int othery, int otherrot, Block otherblock){
-        return Point2.equals(tile.x + Geometry.d4(rotation).x, tile.y + Geometry.d4(rotation).y, otherx, othery)
+        return Point2.equals(Hex.nearbyX(tile.x, tile.y, rotation), Hex.nearbyY(tile.y, rotation), otherx, othery)
                 || ((!otherblock.rotatedOutput(otherx, othery, tile) && Edges.getFacingEdge(otherblock, otherx, othery, tile) != null &&
                 Edges.getFacingEdge(otherblock, otherx, othery, tile).relativeTo(tile) == rotation) ||
-                (otherblock.rotatedOutput(otherx, othery, tile) && Point2.equals(otherx + Geometry.d4(otherrot).x, othery + Geometry.d4(otherrot).y, tile.x, tile.y)));
+                (otherblock.rotatedOutput(otherx, othery, tile) && Point2.equals(Hex.nearbyX(otherx, othery, otherrot), Hex.nearbyY(othery, otherrot), tile.x, tile.y)));
     }
 
     /** @return whether this other block is *not* looking at this one. */
     default boolean notLookingAt(Tile tile, int rotation, int otherx, int othery, int otherrot, Block otherblock){
-        return !(otherblock.rotatedOutput(otherx, othery, tile) && Point2.equals(otherx + Geometry.d4(otherrot).x, othery + Geometry.d4(otherrot).y, tile.x, tile.y));
+        return !(otherblock.rotatedOutput(otherx, othery, tile) && Point2.equals(Hex.nearbyX(otherx, othery, otherrot), Hex.nearbyY(othery, otherrot), tile.x, tile.y));
     }
 
     /** @return whether this tile is looking at the other tile, or the other tile is looking at this one.
@@ -211,11 +215,11 @@ public interface Autotiler{
     default boolean lookingAtEither(Tile tile, int rotation, int otherx, int othery, int otherrot, Block otherblock){
         return
             //block is facing the other
-            Point2.equals(tile.x + Geometry.d4(rotation).x, tile.y + Geometry.d4(rotation).y, otherx, othery) ||
+            Point2.equals(Hex.nearbyX(tile.x, tile.y, rotation), Hex.nearbyY(tile.y, rotation), otherx, othery) ||
             //does not output to rotated direction
             !otherblock.rotatedOutput(otherx, othery, tile) ||
             //other block is facing this one
-            Point2.equals(otherx + Geometry.d4(otherrot).x, othery + Geometry.d4(otherrot).y, tile.x, tile.y);
+            Point2.equals(Hex.nearbyX(otherx, othery, otherrot), Hex.nearbyY(othery, otherrot), tile.x, tile.y);
     }
 
     /**
@@ -230,7 +234,7 @@ public interface Autotiler{
     default boolean lookingAt(Tile tile, int rotation, int otherx, int othery, Block otherblock){
         Tile facing = Edges.getFacingEdge(otherblock, otherx, othery, tile);
         return facing != null &&
-            Point2.equals(tile.x + Geometry.d4(rotation).x, tile.y + Geometry.d4(rotation).y, facing.x, facing.y);
+            Point2.equals(Hex.nearbyX(tile.x, tile.y, rotation), Hex.nearbyY(tile.y, rotation), facing.x, facing.y);
     }
 
     boolean blends(Tile tile, int rotation, int otherx, int othery, int otherrot, Block otherblock);

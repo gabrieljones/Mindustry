@@ -100,7 +100,7 @@ public class World{
     }
 
     public int unitHeight(){
-        return height()*tilesize;
+        return Mathf.ceil(height() * Hex.HEX_Y_STEP);
     }
 
     public Floor floor(int x, int y){
@@ -150,11 +150,13 @@ public class World{
     }
 
     public @Nullable Tile tileWorld(float x, float y){
-        return tile(Math.round(x / tilesize), Math.round(y / tilesize));
+        Point2 p = Hex.worldToTile(x, y, Tmp.p1);
+        return tile(p.x, p.y);
     }
 
     public @Nullable Building buildWorld(float x, float y){
-        return build(Math.round(x / tilesize), Math.round(y / tilesize));
+        Point2 p = Hex.worldToTile(x, y, Tmp.p1);
+        return build(p.x, p.y);
     }
 
     public @Nullable Building buildWorld(Position pos){
@@ -413,8 +415,8 @@ public class World{
             for(Tile tile : tiles){
                 int idx = tile.y * tiles.width + tile.x;
                 boolean min = false;
-                for(Point2 point : Geometry.d4){
-                    int newX = tile.x + point.x, newY = tile.y + point.y;
+                for(int j = 0; j < 6; j++){
+                    int newX = Hex.nearbyX(tile.x, tile.y, j), newY = Hex.nearbyY(tile.y, j);
                     int nidx = newY * tiles.width + newX;
                     if(tiles.in(newX, newY) && dark[nidx] < dark[idx]){
                         min = true;
@@ -436,8 +438,8 @@ public class World{
 
             if(dark[idx] == darkRadius){
                 boolean full = true;
-                for(Point2 p : Geometry.d4){
-                    int px = p.x + tile.x, py = p.y + tile.y;
+                for(int j = 0; j < 6; j++){
+                    int px = Hex.nearbyX(tile.x, tile.y, j), py = Hex.nearbyY(tile.y, j);
                     int nidx = py * tiles.width + px;
                     if(tiles.in(px, py) && !(tile.isDarkened() && dark[nidx] == 4)){
                         full = false;
@@ -452,16 +454,14 @@ public class World{
 
     public byte getWallDarkness(Tile tile){
         if(tile.isDarkened()){
-            int minDst = darkRadius + 1;
-            for(int cx = tile.x - darkRadius; cx <= tile.x + darkRadius; cx++){
-                for(int cy = tile.y - darkRadius; cy <= tile.y + darkRadius; cy++){
-                    if(tiles.in(cx, cy) && !rawTile(cx, cy).isDarkened()){
-                        minDst = Math.min(minDst, Math.abs(cx - tile.x) + Math.abs(cy - tile.y));
-                    }
+            int[] minDst = {darkRadius + 1};
+            Hex.getDisk(tile.x, tile.y, darkRadius, (cx, cy) -> {
+                if(tiles.in(cx, cy) && !rawTile(cx, cy).isDarkened()){
+                    minDst[0] = Math.min(minDst[0], Hex.distance(tile.x, tile.y, cx, cy));
                 }
-            }
+            });
 
-            return (byte)Math.max((minDst - 1), 0);
+            return (byte)Math.max((minDst[0] - 1), 0);
         }
         return 0;
     }
@@ -535,75 +535,62 @@ public class World{
     }
 
     public static void raycastEachWorld(float x0, float y0, float x1, float y1, Raycaster cons){
-        raycastEach(toTile(x0), toTile(y0), toTile(x1), toTile(y1), cons);
+        Point2 p0 = Hex.worldToTile(x0, y0, Tmp.p1);
+        int sx = p0.x, sy = p0.y;
+        Point2 p1 = Hex.worldToTile(x1, y1, Tmp.p2);
+        raycastEach(sx, sy, p1.x, p1.y, cons);
     }
 
     public static void raycastEach(int x1, int y1, int x2, int y2, Raycaster cons){
-        int x = x1, dx = Math.abs(x2 - x), sx = x < x2 ? 1 : -1;
-        int y = y1, dy = Math.abs(y2 - y), sy = y < y2 ? 1 : -1;
-        int e2, err = dx - dy;
-
-        while(true){
-            if(cons.accept(x, y)) break;
-            if(x == x2 && y == y2) break;
-
-            e2 = 2 * err;
-            if(e2 > -dy){
-                err -= dy;
-                x += sx;
-            }
-
-            if(e2 < dx){
-                err += dx;
-                y += sy;
-            }
-        }
+        raycast(x1, y1, x2, y2, cons);
     }
 
     public static void raycastEachNoDiagonalWorld(float x0, float y0, float x1, float y1, Raycaster cons){
-        raycastEachNoDiagonal(toTile(x0), toTile(y0), toTile(x1), toTile(y1), cons);
+        raycastEachWorld(x0, y0, x1, y1, cons);
     }
 
     public static void raycastEachNoDiagonal(int startX, int startY, int endX, int endY, Raycaster cons){
-        int xDist = Math.abs(endX - startX);
-        int yDist = -Math.abs(endY - startY);
-        int xStep = (startX < endX ? +1 : -1);
-        int yStep = (startY < endY ? +1 : -1);
-        int error = xDist + yDist;
-
-        while(true){
-            if(cons.accept(startX, startY) || (startX == endX && startY == endY)) break;
-
-            if(2 * error - yDist > xDist - 2 * error){
-                error += yDist;
-                startX += xStep;
-            }else{
-                error += xDist;
-                startY += yStep;
-            }
-        }
+        raycast(startX, startY, endX, endY, cons);
     }
 
     public static boolean raycast(int x1, int y1, int x2, int y2, Raycaster cons){
-        int x = x1, dx = Math.abs(x2 - x), sx = x < x2 ? 1 : -1;
-        int y = y1, dy = Math.abs(y2 - y), sy = y < y2 ? 1 : -1;
-        int e2, err = dx - dy;
+        int dist = Hex.distance(x1, y1, x2, y2);
+        if(dist == 0){
+            return cons.accept(x1, y1);
+        }
 
-        while(true){
-            if(cons.accept(x, y)) return true;
-            if(x == x2 && y == y2) return false;
+        int q1 = Hex.offsetToAxialQ(x1, y1), r1 = y1, s1 = -q1 - r1;
+        int q2 = Hex.offsetToAxialQ(x2, y2), r2 = y2, s2 = -q2 - r2;
 
-            e2 = 2 * err;
-            if(e2 > -dy){
-                err = err - dy;
-                x = x + sx;
+        // Slight cube-space nudge avoids midpoint tie-breaking jitter along hex edges
+        float aq1 = q1 + 1e-6f, ar1 = r1 + 2e-6f, as1 = s1 - 3e-6f;
+        float aq2 = q2 + 1e-6f, ar2 = r2 + 2e-6f, as2 = s2 - 3e-6f;
+
+        for(int i = 0; i <= dist; i++){
+            float t = (float)i / dist;
+            float fq = aq1 + (aq2 - aq1) * t;
+            float fr = ar1 + (ar2 - ar1) * t;
+            float fs = as1 + (as2 - as1) * t;
+
+            int rq = Math.round(fq);
+            int rr = Math.round(fr);
+            int rs = Math.round(fs);
+
+            float dq = Math.abs(rq - fq);
+            float dr = Math.abs(rr - fr);
+            float ds = Math.abs(rs - fs);
+
+            if(dq > dr && dq > ds){
+                rq = -rr - rs;
+            }else if(dr > ds){
+                rr = -rq - rs;
             }
 
-            if(e2 < dx){
-                err = err + dx;
-                y = y + sy;
+            if(cons.accept(Hex.axialToOffsetX(rq, rr), rr)){
+                return true;
             }
         }
+        return false;
     }
 
     public WorldContext makeSectorContext(Sector sector){

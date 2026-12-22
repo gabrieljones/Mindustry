@@ -58,9 +58,9 @@ public class DrawRegion extends DrawBlock{
     public void drawPlan(Block block, BuildPlan plan, Eachable<BuildPlan> list){
         if(!drawPlan) return;
         if(spinSprite){
-            Drawf.spinSprite(region, plan.drawx() + x, plan.drawy() + y, (buildingRotate ? plan.rotation * 90f : 0 + rotation));
+            Drawf.spinSprite(region, plan.drawx() + x, plan.drawy() + y, (buildingRotate ? Hex.angle(plan.rotation) : 0 + rotation));
         }else{
-            Draw.rect(region, plan.drawx()+ x, plan.drawy() + y, (buildingRotate ? plan.rotation * 90f : 0 + rotation));
+            Draw.rect(region, plan.drawx()+ x, plan.drawy() + y, (buildingRotate ? Hex.angle(plan.rotation) : 0 + rotation));
         }
     }
 

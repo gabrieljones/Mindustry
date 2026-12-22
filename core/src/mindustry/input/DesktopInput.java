@@ -585,7 +585,8 @@ public class DesktopInput extends InputHandler{
         Tile selected = tileAt(Core.input.mouseX(), Core.input.mouseY());
         int cursorX = tileX(Core.input.mouseX());
         int cursorY = tileY(Core.input.mouseY());
-        int rawCursorX = World.toTile(Core.input.mouseWorld().x), rawCursorY = World.toTile(Core.input.mouseWorld().y);
+        Point2 rawCursor = Hex.worldToTile(Core.input.mouseWorld().x, Core.input.mouseWorld().y, Tmp.p1);
+        int rawCursorX = rawCursor.x, rawCursorY = rawCursor.y;
 
         //automatically pause building if the current build queue is empty
         if(Core.settings.getBool("buildautopause") && isBuilding && !player.unit().isBuilding()){
@@ -655,8 +656,9 @@ public class DesktopInput extends InputHandler{
         }
 
         if(splan != null){
-            int x = Math.round((Core.input.mouseWorld().x + buildPlanMouseOffsetX) / tilesize);
-            int y = Math.round((Core.input.mouseWorld().y + buildPlanMouseOffsetY) / tilesize);
+            Point2 sp = Hex.worldToTile(Core.input.mouseWorld().x + buildPlanMouseOffsetX, Core.input.mouseWorld().y + buildPlanMouseOffsetY, Tmp.p1);
+            int x = sp.x;
+            int y = sp.y;
             if(splan.x != x || splan.y != y){
                 splan.x = x;
                 splan.y = y;
@@ -715,8 +717,8 @@ public class DesktopInput extends InputHandler{
             }else if(plan != null && !plan.breaking && mode == none && !plan.initialized && plan.progress <= 0f){
                 splan = plan;
                 movedPlan = false;
-                buildPlanMouseOffsetX = splan.x * tilesize - Core.input.mouseWorld().x;
-                buildPlanMouseOffsetY = splan.y * tilesize - Core.input.mouseWorld().y;
+                buildPlanMouseOffsetX = Hex.worldX(splan.x, splan.y) - Core.input.mouseWorld().x;
+                buildPlanMouseOffsetY = Hex.worldY(splan.y) - Core.input.mouseWorld().y;
             }else if(plan != null && plan.breaking){
                 deleting = true;
             }else if(commandMode){
@@ -761,7 +763,7 @@ public class DesktopInput extends InputHandler{
 
         if(mode == placing && block != null){
             if(!overrideLineRotation && !Core.input.keyDown(Binding.diagonalPlacement) && (selectX != cursorX || selectY != cursorY) && ((int)Core.input.axisTap(Binding.rotate) != 0)){
-                rotation = ((int)((Angles.angle(selectX, selectY, cursorX, cursorY) + 45) / 90f)) % 4;
+                rotation = Hex.angleToDir(Angles.angle(Hex.worldX(selectX, selectY), Hex.worldY(selectY), Hex.worldX(cursorX, cursorY), Hex.worldY(cursorY)));
                 overrideLineRotation = true;
             }
         }else{
@@ -834,10 +836,10 @@ public class DesktopInput extends InputHandler{
         }
 
         if(!Core.input.keyDown(Binding.diagonalPlacement) && Math.abs((int)Core.input.axisTap(Binding.rotate)) > 0){
-            rotation = Mathf.mod(rotation + (int)Core.input.axisTap(Binding.rotate), 4);
+            rotation = Hex.modDir(rotation + (int)Core.input.axisTap(Binding.rotate));
 
             if(splan != null){
-                splan.rotation = Mathf.mod(splan.rotation + (int)Core.input.axisTap(Binding.rotate), 4);
+                splan.rotation = Hex.modDir(splan.rotation + (int)Core.input.axisTap(Binding.rotate));
             }
 
             if(isPlacing() && mode == placing){

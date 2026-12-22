@@ -299,7 +299,7 @@ public class Turret extends ReloadTurret{
         public int queuedBullets = 0;
 
         public float heatReq;
-        public float[] sideHeat = new float[4];
+        public float[] sideHeat = new float[6];
 
         public @Nullable SoundLoop soundLoop = (loopSound == Sounds.none ? null : new SoundLoop(loopSound, loopSoundVolume));
 

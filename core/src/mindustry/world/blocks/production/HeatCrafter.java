@@ -42,7 +42,7 @@ public class HeatCrafter extends GenericCrafter{
 
     public class HeatCrafterBuild extends GenericCrafterBuild implements HeatConsumer{
         //TODO sideHeat could be smooth
-        public float[] sideHeat = new float[4];
+        public float[] sideHeat = new float[6];
         public float heat = 0f;
 
         @Override

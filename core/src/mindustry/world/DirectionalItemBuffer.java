@@ -13,8 +13,8 @@ public class DirectionalItemBuffer{
     public final int[] indexes;
 
     public DirectionalItemBuffer(int capacity){
-        this.buffers = new long[4][capacity];
-        this.indexes = new int[5];
+        this.buffers = new long[6][capacity];
+        this.indexes = new int[7];
     }
 
     public boolean accepts(int buffer){
@@ -44,7 +44,7 @@ public class DirectionalItemBuffer{
     }
 
     public void write(Writes write){
-        for(int i = 0; i < 4; i++){
+        for(int i = 0; i < 6; i++){
             write.b(indexes[i]);
             write.b(buffers[i].length);
             for(long l : buffers[i]){
@@ -54,11 +54,15 @@ public class DirectionalItemBuffer{
     }
 
     public void read(Reads read){
-        read(read, false);
+        read(read, false, 6);
     }
 
     public void read(Reads read, boolean legacy){
-        for(int i = 0; i < 4; i++){
+        read(read, legacy, legacy ? 4 : 6);
+    }
+
+    public void read(Reads read, boolean legacy, int dirs){
+        for(int i = 0; i < dirs; i++){
             indexes[i] = read.b();
             byte length = read.b();
             for(int j = 0; j < length; j++){
@@ -69,7 +73,7 @@ public class DirectionalItemBuffer{
                     value = BufferItem.get(BufferItemLegacy.item(value), BufferItemLegacy.time(value));
                 }
 
-                if(j < buffers[i].length){
+                if(i < buffers.length && j < buffers[i].length){
                     buffers[i][j] = value;
                 }
             }

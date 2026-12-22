@@ -39,6 +39,7 @@ public class FloorRenderer{
         vertexSize = 1 + 1 + 1,
         spriteSize = vertexSize * 4,
         maxSprites = chunksize * chunksize * 9;
+    private static final float chunkunitsY = chunksize * Hex.HEX_Y_STEP;
     private static final float packPad = tilesize * 8f;
     private static final float pad = tilesize/2f;
     //if true, chunks are rendered on-demand; this causes small lag spikes and is generally not needed for most maps
@@ -126,13 +127,13 @@ public class FloorRenderer{
 
         Camera camera = Core.camera;
 
-        float pad = tilesize/2f;
+        float pad = tilesize;
 
         int
             minx = Math.max((int)((camera.position.x - camera.width/2f - pad) / chunkunits), 0),
-            miny = Math.max((int)((camera.position.y - camera.height/2f - pad) / chunkunits), 0),
+            miny = Math.max((int)((camera.position.y - camera.height/2f - pad) / chunkunitsY), 0),
             maxx = Math.min(Mathf.ceil((camera.position.x + camera.width/2f + pad) / chunkunits), cache.length),
-            maxy = Math.min(Mathf.ceil((camera.position.y + camera.height/2f + pad) / chunkunits), cache[0].length);
+            maxy = Math.min(Mathf.ceil((camera.position.y + camera.height/2f + pad) / chunkunitsY), cache[0].length);
 
         int layers = CacheLayer.all.length;
 
@@ -212,10 +213,10 @@ public class FloorRenderer{
         Camera camera = Core.camera;
 
         int
-            minx = Math.max((int)((camera.position.x - camera.width/2f - pad) / chunkunits), 0),
-            miny = Math.max((int)((camera.position.y - camera.height/2f - pad) / chunkunits), 0),
-            maxx = Math.min(Mathf.ceil((camera.position.x + camera.width/2f + pad) / chunkunits), cache.length),
-            maxy = Math.min(Mathf.ceil((camera.position.y + camera.height/2f + pad) / chunkunits), cache[0].length);
+            minx = Math.max((int)((camera.position.x - camera.width/2f - tilesize) / chunkunits), 0),
+            miny = Math.max((int)((camera.position.y - camera.height/2f - tilesize) / chunkunitsY), 0),
+            maxx = Math.min(Mathf.ceil((camera.position.x + camera.width/2f + tilesize) / chunkunits), cache.length),
+            maxy = Math.min(Mathf.ceil((camera.position.y + camera.height/2f + tilesize) / chunkunitsY), cache[0].length);
 
         layer.begin();
 
@@ -333,8 +334,8 @@ public class FloorRenderer{
 
         int floats = vidx;
         ChunkMesh mesh = new ChunkMesh(true, floats / vertexSize, 0, attributes,
-            cx * tilesize * chunksize - tilesize/2f, cy * tilesize * chunksize - tilesize/2f,
-            (cx+1) * tilesize * chunksize + tilesize/2f, (cy+1) * tilesize * chunksize + tilesize/2f);
+            cx * tilesize * chunksize - tilesize, cy * chunkunitsY - tilesize,
+            (cx+1) * tilesize * chunksize + tilesize, (cy+1) * chunkunitsY + tilesize);
 
         mesh.setVertices(vertices, 0, vidx);
         //all indices are shared and identical

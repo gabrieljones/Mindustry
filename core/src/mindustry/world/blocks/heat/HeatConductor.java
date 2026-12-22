@@ -53,7 +53,7 @@ public class HeatConductor extends Block{
 
     public class HeatConductorBuild extends Building implements HeatBlock, HeatConsumer{
         public float heat = 0f;
-        public float[] sideHeat = new float[4];
+        public float[] sideHeat = new float[6];
         public IntSet cameFrom = new IntSet();
         public long lastHeatUpdate = -1;
 

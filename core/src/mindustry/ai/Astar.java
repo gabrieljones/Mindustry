@@ -56,8 +56,8 @@ public class Astar{
                 break;
             }
             closed.set(next.x, next.y);
-            for(Point2 point : Geometry.d4){
-                int newx = next.x + point.x, newy = next.y + point.y;
+            for(int i = 0; i < 6; i++){
+                int newx = Hex.nearbyX(next.x, next.y, i), newy = Hex.nearbyY(next.y, i);
                 if(Structs.inBounds(newx, newy, tiles.width, tiles.height)){
                     Tile child = tiles.getn(newx, newy);
                     if(passable.get(child)){
@@ -82,7 +82,7 @@ public class Astar{
             out.add(current);
 
             byte rot = rotations[current.x][current.y];
-            current = tiles.getn(current.x + Geometry.d4x[rot], current.y + Geometry.d4y[rot]);
+            current = tiles.getn(Hex.nearbyX(current.x, current.y, rot), Hex.nearbyY(current.y, rot));
         }
 
         out.reverse();

@@ -35,11 +35,11 @@ public class DrawHeatInput extends DrawBlock{
         Draw.z(Layer.blockAdditive);
         if(build instanceof HeatConsumer hc){
             float[] side = hc.sideHeat();
-            for(int i = 0; i < 4; i++){
+            for(int i = 0; i < side.length; i++){
                 if(side[i] > 0){
                     Draw.blend(Blending.additive);
                     Draw.color(heatColor, side[i] / hc.heatRequirement() * (heatColor.a * (1f - heatPulse + Mathf.absin(heatPulseScl, heatPulse))));
-                    Draw.rect(heat, build.x, build.y, i * 90f);
+                    Draw.rect(heat, build.x, build.y, i * 60f);
                     Draw.blend();
                     Draw.color();
                 }

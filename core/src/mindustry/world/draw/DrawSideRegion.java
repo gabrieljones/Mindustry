@@ -12,12 +12,12 @@ public class DrawSideRegion extends DrawBlock{
 
     @Override
     public void draw(Building build){
-        Draw.rect(build.rotation > 1 ? top2 : top1, build.x, build.y, build.rotdeg());
+        Draw.rect(build.rotation > 2 ? top2 : top1, build.x, build.y, build.rotdeg());
     }
 
     @Override
     public void drawPlan(Block block, BuildPlan plan, Eachable<BuildPlan> list){
-        Draw.rect(plan.rotation > 1 ? top2 : top1, plan.drawx(), plan.drawy(), plan.rotation * 90);
+        Draw.rect(plan.rotation > 2 ? top2 : top1, plan.drawx(), plan.drawy(), Hex.angle(plan.rotation));
     }
 
     @Override

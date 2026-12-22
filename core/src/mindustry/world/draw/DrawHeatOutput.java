@@ -29,8 +29,8 @@ public class DrawHeatOutput extends DrawBlock{
 
     @Override
     public void draw(Building build){
-        float rotdeg = (build.rotation + rotOffset) * 90;
-        Draw.rect(Mathf.mod((build.rotation + rotOffset), 4) > 1 ? top2 : top1, build.x, build.y, rotdeg);
+        float rotdeg = Hex.angle(build.rotation + rotOffset);
+        Draw.rect(Hex.modDir(build.rotation + rotOffset) > 2 ? top2 : top1, build.x, build.y, rotdeg);
 
         if(build instanceof HeatBlock heater && heater.heat() > 0){
             Draw.z(Layer.blockAdditive);
@@ -46,7 +46,7 @@ public class DrawHeatOutput extends DrawBlock{
 
     @Override
     public void drawPlan(Block block, BuildPlan plan, Eachable<BuildPlan> list){
-        Draw.rect(Mathf.mod((plan.rotation + rotOffset), 4) > 1 ? top2 : top1, plan.drawx(), plan.drawy(), (plan.rotation + rotOffset) * 90);
+        Draw.rect(Hex.modDir(plan.rotation + rotOffset) > 2 ? top2 : top1, plan.drawx(), plan.drawy(), Hex.angle(plan.rotation + rotOffset));
     }
 
     @Override

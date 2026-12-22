@@ -205,7 +205,7 @@ public class MobileInput extends InputHandler implements GestureListener{
         //rotate button
         table.button(Icon.right, Styles.clearNoneTogglei, () -> {
             if(block != null && block.rotate){
-                rotation = Mathf.mod(rotation + 1, 4);
+                rotation = Hex.modDir(rotation + 1);
             }else{
                 schematicMode = !schematicMode;
                 if(schematicMode){
@@ -218,7 +218,7 @@ public class MobileInput extends InputHandler implements GestureListener{
         }).update(i -> {
             boolean arrow = block != null && block.rotate;
 
-            i.getImage().setRotationOrigin(!arrow ? 0 : rotation * 90, Align.center);
+            i.getImage().setRotationOrigin(!arrow ? 0 : Hex.angle(rotation), Align.center);
             i.getStyle().imageUp = arrow ? Icon.right : Icon.copy;
             i.setChecked(!arrow && schematicMode);
         });

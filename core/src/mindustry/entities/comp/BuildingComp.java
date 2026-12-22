@@ -372,16 +372,16 @@ abstract class BuildingComp implements Posc, Teamc, Healthc, Buildingc, Timerc, 
 
     public @Nullable Tile findClosestEdge(Position to, Boolf<Tile> solid){
         if(to == null) return null;
-        Tile best = null;
-        float mindst = 0f;
-        for(var point : Edges.getEdges(block.size)){
-            Tile other = Vars.world.tile(tile.x + point.x, tile.y + point.y);
-            if(other != null && !solid.get(other) && (best == null || to.dst2(other) < mindst)){
-                best = other;
-                mindst = other.dst2(to);
+        Tile[] best = {null};
+        float[] mindst = {0f};
+        Edges.iterateEdges(block.size, tile.x, tile.y, (ex, ey) -> {
+            Tile other = Vars.world.tile(ex, ey);
+            if(other != null && !solid.get(other) && (best[0] == null || to.dst2(other) < mindst[0])){
+                best[0] = other;
+                mindst[0] = other.dst2(to);
             }
-        }
-        return best;
+        });
+        return best[0];
     }
 
     /** Configure with the current, local player. */
@@ -424,24 +424,25 @@ abstract class BuildingComp implements Posc, Teamc, Healthc, Buildingc, Timerc, 
 
 
                 boolean split = build.block instanceof HeatConductor cond && cond.splitHeat;
+                int rel = relativeTo(build);
                 // non-routers must face us, routers must face away - next to a redirector, they're forced to face away due to cycles anyway
-                if(!build.block.rotate || (!split && (relativeTo(build) + 2) % 4 == build.rotation) || (split && relativeTo(build) != build.rotation)){ //TODO hacky
+                if(!build.block.rotate || (!split && Hex.opposite(rel) == build.rotation) || (split && rel != build.rotation)){
 
                     //if there's a cycle, ignore its heat
                     if(!(build instanceof HeatConductorBuild hc && hc.cameFrom.contains(id()))){
                         //x/y coordinate difference across point of contact
                         float diff = (Math.min(Math.abs(build.x - x), Math.abs(build.y - y)) / tilesize);
                         //number of points that this block had contact with
-                        int contactPoints = Math.min((int)(block.size/2f + build.block.size/2f - diff), Math.min(build.block.size, block.size));
+                        int contactPoints = Math.max(1, Math.min((int)(block.size/2f + build.block.size/2f - diff), Math.min(build.block.size, block.size)));
 
                         //heat is distributed across building size
                         float add = heater.heat() / build.block.size * contactPoints;
                         if(split){
-                            //heat routers split heat across 3 surfaces
-                            add /= 3f;
+                            //heat routers split heat across 5 remaining hex surfaces
+                            add /= 5f;
                         }
 
-                        sideHeat[Mathf.mod(relativeTo(build), 4)] += add;
+                        sideHeat[Mathf.mod(rel, sideHeat.length)] += add;
                         heat += add;
                     }
 
@@ -507,12 +508,12 @@ abstract class BuildingComp implements Posc, Teamc, Healthc, Buildingc, Timerc, 
     }
 
     public void eachEdge(Cons<Tile> cons){
-        for(var edge : block.getEdges()){
-            Tile other = world.tile(tile.x + edge.x, tile.y + edge.y);
+        block.iterateEdges(tile.x, tile.y, (ex, ey) -> {
+            Tile other = world.tile(ex, ey);
             if(other != null){
                 cons.get(other);
             }
-        }
+        });
     }
 
     public Building nearby(int dx, int dy){
@@ -520,13 +521,7 @@ abstract class BuildingComp implements Posc, Teamc, Healthc, Buildingc, Timerc, 
     }
 
     public Building nearby(int rotation){
-        return switch(rotation){
-            case 0 -> world.build(tile.x + 1, tile.y);
-            case 1 -> world.build(tile.x, tile.y + 1);
-            case 2 -> world.build(tile.x - 1, tile.y);
-            case 3 -> world.build(tile.x, tile.y - 1);
-            default -> null;
-        };
+        return world.build(Hex.nearbyX(tile.x, tile.y, rotation), Hex.nearbyY(tile.y, rotation));
     }
 
     public byte relativeTo(Tile tile){
@@ -534,14 +529,7 @@ abstract class BuildingComp implements Posc, Teamc, Healthc, Buildingc, Timerc, 
     }
 
     public byte relativeTo(Building build){
-        if(Math.abs(x - build.x) > Math.abs(y - build.y)){
-            if(x <= build.x - 1) return 0;
-            if(x >= build.x + 1) return 2;
-        }else{
-            if(y <= build.y - 1) return 1;
-            if(y >= build.y + 1) return 3;
-        }
-        return -1;
+        return (byte)Hex.relativeTo(x, y, build.x, build.y);
     }
 
     public byte relativeToEdge(Tile other){
@@ -554,26 +542,26 @@ abstract class BuildingComp implements Posc, Teamc, Healthc, Buildingc, Timerc, 
 
     /** Multiblock front. */
     public @Nullable Building front(){
-        int trns = block.size/2 + 1;
-        return nearby(Geometry.d4(rotation).x * trns, Geometry.d4(rotation).y * trns);
+        Hex.nearby(tile.x, tile.y, rotation, block.size, Tmp.p1);
+        return world.build(Tmp.p1.x, Tmp.p1.y);
     }
 
     /** Multiblock back. */
     public @Nullable Building back(){
-        int trns = block.size/2 + 1;
-        return nearby(Geometry.d4(rotation + 2).x * trns, Geometry.d4(rotation + 2).y * trns);
+        Hex.nearby(tile.x, tile.y, rotation + 3, block.size, Tmp.p1);
+        return world.build(Tmp.p1.x, Tmp.p1.y);
     }
 
     /** Multiblock left. */
     public @Nullable Building left(){
-        int trns = block.size/2 + 1;
-        return nearby(Geometry.d4(rotation + 1).x * trns, Geometry.d4(rotation + 1).y * trns);
+        Hex.nearby(tile.x, tile.y, rotation + 1, block.size, Tmp.p1);
+        return world.build(Tmp.p1.x, Tmp.p1.y);
     }
 
     /** Multiblock right. */
     public @Nullable Building right(){
-        int trns = block.size/2 + 1;
-        return nearby(Geometry.d4(rotation + 3).x * trns, Geometry.d4(rotation + 3).y * trns);
+        Hex.nearby(tile.x, tile.y, rotation + 5, block.size, Tmp.p1);
+        return world.build(Tmp.p1.x, Tmp.p1.y);
     }
 
     /** Any class that overrides this method and changes the value must call Vars.fogControl.forceUpdate(team). */
@@ -586,12 +574,12 @@ abstract class BuildingComp implements Posc, Teamc, Healthc, Buildingc, Timerc, 
     }
 
     public float rotdeg(){
-        return rotation * 90;
+        return rotation * 60f;
     }
 
     /** @return preferred rotation of main texture region to be drawn */
     public float drawrot(){
-        return block.rotate && block.rotateDraw ? rotation * 90 : 0f;
+        return block.rotate && block.rotateDraw ? rotation * 60f : 0f;
     }
 
     public Floor floor(){
@@ -733,7 +721,7 @@ abstract class BuildingComp implements Posc, Teamc, Healthc, Buildingc, Timerc, 
     }
 
     public boolean payloadCheck(int conveyorRotation){
-        return block.rotate && (rotation + 2) % 4 == conveyorRotation;
+        return block.rotate && Hex.opposite(rotation) == conveyorRotation;
     }
 
     /** Called when an unloader takes an item. */
@@ -822,8 +810,8 @@ abstract class BuildingComp implements Posc, Teamc, Healthc, Buildingc, Timerc, 
      * @return whether the payload was moved successfully
      */
     public boolean movePayload(Payload todump){
-        int trns = block.size/2 + 1;
-        Tile next = tile.nearby(Geometry.d4(rotation).x * trns, Geometry.d4(rotation).y * trns);
+        Hex.nearby(tile.x, tile.y, rotation, block.size, Tmp.p1);
+        Tile next = world.tile(Tmp.p1.x, Tmp.p1.y);
 
         if(next != null && next.build != null && next.build.team == team && next.build.acceptPayload(self(), todump)){
             next.build.handlePayload(self(), todump);
@@ -899,7 +887,7 @@ abstract class BuildingComp implements Posc, Teamc, Healthc, Buildingc, Timerc, 
             incrementDump(proximity.size);
 
             Building other = proximity.get((i + dump) % proximity.size);
-            if(outputDir != -1 && (outputDir + rotation) % 4 != relativeTo(other)) continue;
+            if(outputDir != -1 && Hex.modDir(outputDir + rotation) != relativeTo(other)) continue;
 
             other = other.getLiquidDestination(self(), liquid);
 
@@ -1867,14 +1855,13 @@ abstract class BuildingComp implements Posc, Teamc, Healthc, Buildingc, Timerc, 
         onProximityRemoved();
         tmpTiles.clear();
 
-        Point2[] nearby = Edges.getEdges(block.size);
-        for(Point2 point : nearby){
-            Building other = world.build(tile.x + point.x, tile.y + point.y);
+        Edges.iterateEdges(block.size, tile.x, tile.y, (ex, ey) -> {
+            Building other = world.build(ex, ey);
             //remove this tile from all nearby tile's proximities
             if(other != null){
                 tmpTiles.add(other);
             }
-        }
+        });
 
         for(Building other : tmpTiles){
             other.proximity.remove(self(), true);
@@ -1887,16 +1874,15 @@ abstract class BuildingComp implements Posc, Teamc, Healthc, Buildingc, Timerc, 
         tmpTiles.clear();
         proximity.clear();
 
-        Point2[] nearby = Edges.getEdges(block.size);
-        for(Point2 point : nearby){
-            Building other = world.build(tile.x + point.x, tile.y + point.y);
+        Edges.iterateEdges(block.size, tile.x, tile.y, (ex, ey) -> {
+            Building other = world.build(ex, ey);
 
-            if(other == null || other.team != team) continue;
+            if(other == null || other.team != team) return;
 
             other.proximity.addUnique(self());
 
             tmpTiles.add(other);
-        }
+        });
 
         //using a set to prevent duplicates
         for(Building tile : tmpTiles){
@@ -2052,7 +2038,7 @@ abstract class BuildingComp implements Posc, Teamc, Healthc, Buildingc, Timerc, 
 
     @Override
     public float hitSize(){
-        return tile.block().size * tilesize;
+        return (tile.block().size * 2 - 1) * tilesize;
     }
 
     @Replace
@@ -2304,7 +2290,7 @@ abstract class BuildingComp implements Posc, Teamc, Healthc, Buildingc, Timerc, 
 
     @Override
     public void hitbox(Rect out){
-        out.setCentered(x, y, block.size * tilesize, block.size * tilesize);
+        out.setCentered(x, y, (block.size * 2 - 1) * tilesize, (block.size * 2 - 1) * tilesize);
     }
 
     @Override

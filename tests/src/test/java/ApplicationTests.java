@@ -418,16 +418,18 @@ public class ApplicationTests{
         world.loadMap(testMap);
         state.set(State.playing);
         state.rules.limitMapArea = false;
-        Tile source = world.rawTile(4,0), router = world.rawTile(4, 2), conduitUp1 = world.rawTile(4,1),
-        conduitLeft = world.rawTile(3,2), conduitUp2 = world.rawTile(4, 3), conduitRight = world.rawTile(5, 2),
-        leftTank = world.rawTile(1, 2), topTank = world.rawTile(4,5), rightTank = world.rawTile(7, 2);
+        Tile source = world.rawTile(7, 4), router = world.rawTile(8, 6), conduitUp1 = world.rawTile(7, 5),
+        conduitLeft = world.rawTile(7, 6), conduitUp2 = world.rawTile(8, 7), conduitUp3 = world.rawTile(9, 8),
+        conduitRight = world.rawTile(9, 6),
+        leftTank = world.rawTile(4, 6), topTank = world.rawTile(10, 11), rightTank = world.rawTile(12, 6);
 
         source.setBlock(Blocks.liquidSource, Team.sharded);
         source.build.configureAny(Liquids.water);
         conduitUp1.setBlock(Blocks.conduit, Team.sharded, 1);
         router.setBlock(Blocks.liquidRouter, Team.sharded);
-        conduitLeft.setBlock(Blocks.conduit, Team.sharded,2);
+        conduitLeft.setBlock(Blocks.conduit, Team.sharded, 3);
         conduitUp2.setBlock(Blocks.conduit, Team.sharded, 1);
+        conduitUp3.setBlock(Blocks.conduit, Team.sharded, 1);
         conduitRight.setBlock(Blocks.conduit, Team.sharded, 0);
         leftTank.setBlock(Blocks.liquidTank, Team.sharded);
         topTank.setBlock(Blocks.liquidTank, Team.sharded);
@@ -436,7 +438,7 @@ public class ApplicationTests{
         updateBlocks(200);
         assertTrue(rightTank.build.liquids.currentAmount() > 0, "Liquid router did not distribute to rightTank");
         assertTrue(topTank.build.liquids.currentAmount() > 0, "Liquid router did not distribute to topTank");
-        assertTrue(leftTank.build.liquids.currentAmount() > 0, "Liquid router did not distribute to rightTank");
+        assertTrue(leftTank.build.liquids.currentAmount() > 0, "Liquid router did not distribute to leftTank");
     }
 
     @Test
@@ -444,22 +446,29 @@ public class ApplicationTests{
         world.loadMap(testMap);
         state.set(State.playing);
         state.rules.limitMapArea = false;
-        Tile source1 = world.rawTile(4, 0), source2 = world.rawTile(6, 0), s1conveyor = world.rawTile(4, 1),
-        s2conveyor = world.rawTile(6, 1), s1s2conveyor = world.rawTile(5, 1), sorter = world.rawTile(5, 2),
-        leftconveyor = world.rawTile(4, 2), rightconveyor = world.rawTile(6, 2), sortedconveyor = world.rawTile(5, 3),
-        leftVault = world.rawTile(2, 2), rightVault = world.rawTile(8, 2), topVault = world.rawTile(5, 5);
+        Tile source1 = world.rawTile(8, 6), source2 = world.rawTile(7, 8),
+        s1conveyor = world.rawTile(8, 7), s1conveyor2 = world.rawTile(9, 8),
+        s2conveyor = world.rawTile(7, 9), s2conveyor2 = world.rawTile(8, 9),
+        s1s2conveyor = world.rawTile(9, 9), sorter = world.rawTile(10, 10),
+        leftconveyor = world.rawTile(9, 10), leftconveyor2 = world.rawTile(8, 10), leftconveyor3 = world.rawTile(7, 10),
+        rightconveyor = world.rawTile(10, 9), sortedconveyor = world.rawTile(10, 11),
+        leftVault = world.rawTile(4, 10), rightVault = world.rawTile(12, 6), topVault = world.rawTile(12, 14);
 
         source1.setBlock(Blocks.itemSource, Team.sharded);
         source1.build.configureAny(Items.coal);
         source2.setBlock(Blocks.itemSource, Team.sharded);
         source2.build.configureAny(Items.copper);
-        s1conveyor.setBlock(Blocks.conveyor, Team.sharded, 0);
-        s2conveyor.setBlock(Blocks.conveyor, Team.sharded, 2);
+        s1conveyor.setBlock(Blocks.conveyor, Team.sharded, 1);
+        s1conveyor2.setBlock(Blocks.conveyor, Team.sharded, 1);
+        s2conveyor.setBlock(Blocks.conveyor, Team.sharded, 0);
+        s2conveyor2.setBlock(Blocks.conveyor, Team.sharded, 0);
         s1s2conveyor.setBlock(Blocks.conveyor, Team.sharded, 1);
         sorter.setBlock(Blocks.sorter, Team.sharded);
         sorter.build.configureAny(Items.copper);
-        leftconveyor.setBlock(Blocks.conveyor, Team.sharded, 2);
-        rightconveyor.setBlock(Blocks.conveyor, Team.sharded, 0);
+        leftconveyor.setBlock(Blocks.conveyor, Team.sharded, 3);
+        leftconveyor2.setBlock(Blocks.conveyor, Team.sharded, 3);
+        leftconveyor3.setBlock(Blocks.conveyor, Team.sharded, 3);
+        rightconveyor.setBlock(Blocks.conveyor, Team.sharded, 5);
         sortedconveyor.setBlock(Blocks.conveyor, Team.sharded, 1);
         leftVault.setBlock(Blocks.vault, Team.sharded);
         rightVault.setBlock(Blocks.vault, Team.sharded);
@@ -477,19 +486,20 @@ public class ApplicationTests{
         world.loadMap(testMap);
         state.set(State.playing);
         state.rules.limitMapArea = false;
-        Tile source1 = world.rawTile(5, 0),  conveyor = world.rawTile(5, 1),
-        router = world.rawTile(5, 2), leftconveyor = world.rawTile(4, 2), rightconveyor = world.rawTile(6, 2),
-        middleconveyor = world.rawTile(5, 3), leftVault = world.rawTile(2, 2),
-        rightVault = world.rawTile(8, 2), topVault = world.rawTile(5, 5);
+        Tile source1 = world.rawTile(9, 8), conveyor = world.rawTile(9, 9),
+        router = world.rawTile(10, 10), leftconveyor = world.rawTile(9, 10), rightconveyor = world.rawTile(11, 10),
+        middleconveyor = world.rawTile(10, 11), middleconveyor2 = world.rawTile(11, 12), leftVault = world.rawTile(6, 10),
+        rightVault = world.rawTile(14, 10), topVault = world.rawTile(12, 15);
 
         source1.setBlock(Blocks.itemSource, Team.sharded);
         source1.build.configureAny(Items.coal);
         conveyor.setBlock(Blocks.conveyor, Team.sharded, 1);
         router.setBlock(Blocks.router, Team.sharded);
         router.build.configureAny(Items.coal);
-        leftconveyor.setBlock(Blocks.conveyor, Team.sharded, 2);
+        leftconveyor.setBlock(Blocks.conveyor, Team.sharded, 3);
         rightconveyor.setBlock(Blocks.conveyor, Team.sharded, 0);
         middleconveyor.setBlock(Blocks.conveyor, Team.sharded, 1);
+        middleconveyor2.setBlock(Blocks.conveyor, Team.sharded, 1);
         leftVault.setBlock(Blocks.vault, Team.sharded);
         rightVault.setBlock(Blocks.vault, Team.sharded);
         topVault.setBlock(Blocks.vault, Team.sharded);
@@ -505,17 +515,17 @@ public class ApplicationTests{
         world.loadMap(testMap);
         state.set(State.playing);
         state.rules.limitMapArea = false;
-        Tile source1 = world.rawTile(5,0),source2 = world.rawTile(7, 2),  conveyor1 = world.rawTile(5, 1),
-        conveyor2 = world.rawTile(6,2), junction = world.rawTile(5, 2), conveyor3 = world.rawTile(5,3),
-        conveyor4 = world.rawTile(4,2), vault2 = world.rawTile(3, 1), vault1 = world.rawTile(5,5);
+        Tile source1 = world.rawTile(9, 8), source2 = world.rawTile(12, 10), conveyor1 = world.rawTile(9, 9),
+        conveyor2 = world.rawTile(11, 10), junction = world.rawTile(10, 10), conveyor3 = world.rawTile(10, 11),
+        conveyor4 = world.rawTile(9, 10), vault2 = world.rawTile(6, 10), vault1 = world.rawTile(12, 14);
         source1.setBlock(Blocks.itemSource, Team.sharded);
         source1.build.configureAny(Items.coal);
         source2.setBlock(Blocks.itemSource, Team.sharded);
         source2.build.configureAny(Items.copper);
         conveyor1.setBlock(Blocks.conveyor, Team.sharded, 1);
-        conveyor2.setBlock(Blocks.conveyor, Team.sharded, 2);
+        conveyor2.setBlock(Blocks.conveyor, Team.sharded, 3);
         conveyor3.setBlock(Blocks.conveyor, Team.sharded, 1);
-        conveyor4.setBlock(Blocks.conveyor, Team.sharded, 2);
+        conveyor4.setBlock(Blocks.conveyor, Team.sharded, 3);
         junction.setBlock(Blocks.junction, Team.sharded);
 
         vault1.setBlock(Blocks.vault, Team.sharded);
@@ -697,14 +707,46 @@ public class ApplicationTests{
 
     @Test
     void edges(){
-        Point2[] edges = Edges.getEdges(1);
-        assertEquals(edges[0], new Point2(1, 0));
-        assertEquals(edges[1], new Point2(0, 1));
-        assertEquals(edges[2], new Point2(-1, 0));
-        assertEquals(edges[3], new Point2(0, -1));
+        Seq<Point2> edges1 = new Seq<>();
+        Edges.iterateEdges(1, 0, 0, (x, y) -> edges1.add(new Point2(x, y)));
+        assertEquals(6, edges1.size);
 
-        Point2[] edges2 = Edges.getEdges(2);
-        assertEquals(8, edges2.length);
+        assertTrue(edges1.contains(new Point2(1, 0)));
+        assertTrue(edges1.contains(new Point2(0, 1)));
+        assertTrue(edges1.contains(new Point2(-1, 1)));
+        assertTrue(edges1.contains(new Point2(-1, 0)));
+        assertTrue(edges1.contains(new Point2(-1, -1)));
+        assertTrue(edges1.contains(new Point2(0, -1)));
+
+        Seq<Point2> edges2 = new Seq<>();
+        Edges.iterateEdges(2, 0, 0, (x, y) -> edges2.add(new Point2(x, y)));
+        assertEquals(12, edges2.size);
+    }
+
+    @Test
+    void hexBlockNearbySideAndFlipRotation(){
+        Block block = Blocks.largePlasmaBore; // size 3 rotatable
+        Point2 out = new Point2();
+        for(int dir = 0; dir < 6; dir++){
+            ObjectSet<Point2> seen = new ObjectSet<>();
+            for(int idx = 0; idx < block.size; idx++){
+                block.nearbySide(10, 11, dir, idx, out);
+                assertEquals(block.size, Hex.distance(10, 11, out.x, out.y));
+                assertTrue(seen.add(new Point2(out.x, out.y)));
+            }
+        }
+
+        int[] expectedX = {3, 2, 1, 0, 5, 4};
+        int[] expectedY = {0, 5, 4, 3, 2, 1};
+        for(int r = 0; r < 6; r++){
+            BuildPlan px = new BuildPlan(0, 0, r, block);
+            block.flipRotation(px, true);
+            assertEquals(expectedX[r], px.rotation);
+
+            BuildPlan py = new BuildPlan(0, 0, r, block);
+            block.flipRotation(py, false);
+            assertEquals(expectedY[r], py.rotation);
+        }
     }
 
     @Test
@@ -722,16 +764,16 @@ public class ApplicationTests{
         d1.set(0f, 0f);
         d2.set(20f, 20f);
 
-        d1.addBuild(new BuildPlan(0, 0, 0, Blocks.copperWallLarge));
-        d2.addBuild(new BuildPlan(1, 1, 0, Blocks.copperWallLarge));
+        d1.addBuild(new BuildPlan(1, 1, 0, Blocks.copperWallLarge));
+        d2.addBuild(new BuildPlan(2, 1, 0, Blocks.copperWallLarge));
 
         d1.update();
         d2.update();
 
-        assertEquals(Blocks.copperWallLarge, world.tile(0, 0).block());
-        assertEquals(Blocks.air, world.tile(2, 2).block());
         assertEquals(Blocks.copperWallLarge, world.tile(1, 1).block());
-        assertEquals(world.tile(1, 1).build, world.tile(0, 0).build);
+        assertEquals(Blocks.air, world.tile(3, 1).block());
+        assertEquals(Blocks.copperWallLarge, world.tile(2, 1).block());
+        assertEquals(world.tile(2, 1).build, world.tile(1, 1).build);
     }
 
     @Test
@@ -744,15 +786,15 @@ public class ApplicationTests{
         d1.set(10f, 20f);
         d2.set(10f, 20f);
 
-        d1.addBuild(new BuildPlan(0, 0, 0, Blocks.copperWallLarge));
-        d2.addBuild(new BuildPlan(1, 1));
+        d1.addBuild(new BuildPlan(1, 1, 0, Blocks.copperWallLarge));
+        d2.addBuild(new BuildPlan(2, 1));
 
         Time.setDeltaProvider(() -> 3f);
         d1.update();
         Time.setDeltaProvider(() -> 1f);
         d2.update();
 
-        assertEquals(content.getByName(ContentType.block, "build2"), world.tile(0, 0).block());
+        assertEquals(content.getByName(ContentType.block, "build2"), world.tile(1, 1).block());
 
         Time.setDeltaProvider(() -> 9999f);
 
@@ -761,19 +803,19 @@ public class ApplicationTests{
 
         d1.update();
 
-        assertEquals(Blocks.copperWallLarge, world.tile(0, 0).block());
         assertEquals(Blocks.copperWallLarge, world.tile(1, 1).block());
+        assertEquals(Blocks.copperWallLarge, world.tile(2, 1).block());
 
         d2.clearBuilding();
-        d2.addBuild(new BuildPlan(1, 1));
+        d2.addBuild(new BuildPlan(2, 1));
 
         for(int i = 0; i < 3; i++){
             d2.update();
         }
 
-        assertEquals(Blocks.air, world.tile(0, 0).block());
-        assertEquals(Blocks.air, world.tile(2, 2).block());
         assertEquals(Blocks.air, world.tile(1, 1).block());
+        assertEquals(Blocks.air, world.tile(3, 1).block());
+        assertEquals(Blocks.air, world.tile(2, 1).block());
     }
 
     @Test
@@ -1041,7 +1083,7 @@ public class ApplicationTests{
     void coreRemovedSingleSplitsIntoStorage(){
         createCoreMap();
         CoreBuild core = placeCore(10, 10, Team.sharded);
-        Building left = placeVault(7, 10, Team.sharded), right = placeVault(13, 10, Team.sharded);
+        Building left = placeVault(5, 10, Team.sharded), right = placeVault(15, 10, Team.sharded);
         core.items.add(Items.copper, 1000);
 
         world.tile(10, 10).remove();
@@ -1056,7 +1098,7 @@ public class ApplicationTests{
     void coreRemovedWithOtherCoreNoDupe(){
         createCoreMap();
         CoreBuild core = placeCore(10, 10, Team.sharded), other = placeCore(30, 30, Team.sharded);
-        Building left = placeVault(7, 10, Team.sharded), right = placeVault(13, 10, Team.sharded);
+        Building left = placeVault(5, 10, Team.sharded), right = placeVault(15, 10, Team.sharded);
         core.items.add(Items.copper, 1000);
         assertSame(core.items, other.items);
 
@@ -1071,8 +1113,8 @@ public class ApplicationTests{
     @Test
     void coreRemovedStorageRelinkedToOtherCore(){
         createCoreMap();
-        CoreBuild a = placeCore(10, 10, Team.sharded), b = placeCore(16, 10, Team.sharded);
-        StorageBuild vault = (StorageBuild)placeVault(13, 10, Team.sharded);
+        CoreBuild a = placeCore(10, 10, Team.sharded), b = placeCore(20, 10, Team.sharded);
+        StorageBuild vault = (StorageBuild)placeVault(15, 10, Team.sharded);
         a.items.add(Items.copper, 1000);
 
         Building linked = vault.linkedCore;
@@ -1090,7 +1132,7 @@ public class ApplicationTests{
     void coreRebuiltNextToDetachedStorage(){
         createCoreMap();
         placeCore(10, 10, Team.sharded).items.add(Items.copper, 1000);
-        Building vault = placeVault(13, 10, Team.sharded);
+        Building vault = placeVault(15, 10, Team.sharded);
 
         world.tile(10, 10).remove();
         assertEquals(1000, vault.items.get(Items.copper));
@@ -1105,7 +1147,7 @@ public class ApplicationTests{
         createCoreMap();
         CoreBuild core = placeCore(10, 10, Team.sharded);
         placeCore(30, 30, Team.sharded);
-        placeVault(13, 10, Team.sharded);
+        placeVault(15, 10, Team.sharded);
         core.items.add(Items.copper, 3000);
 
         world.tile(10, 10).remove();
@@ -1118,13 +1160,13 @@ public class ApplicationTests{
     @Test
     void storageWithItemsJoiningNetwork(){
         createCoreMap();
-        Building vault = placeVault(13, 10, Team.sharded);
+        Building vault = placeVault(15, 10, Team.sharded);
         vault.items.add(Items.copper, 300);
         CoreBuild core = placeCore(10, 10, Team.sharded);
         core.items.add(Items.lead, 100);
 
         //placing storage does not change items already in the network
-        placeVault(7, 10, Team.sharded);
+        placeVault(5, 10, Team.sharded);
 
         assertSame(core.items, vault.items);
         assertEquals(300, itemTotal(Team.sharded, Items.copper));
@@ -1135,7 +1177,7 @@ public class ApplicationTests{
     void coreChangeTeamSingleNoDupe(){
         createCoreMap();
         CoreBuild core = placeCore(10, 10, Team.sharded);
-        StorageBuild vault = (StorageBuild)placeVault(13, 10, Team.sharded);
+        StorageBuild vault = (StorageBuild)placeVault(15, 10, Team.sharded);
         core.items.add(Items.copper, 1000);
 
         core.changeTeam(Team.crux);
@@ -1149,7 +1191,7 @@ public class ApplicationTests{
     void coreChangeTeamSharedDetachesItems(){
         createCoreMap();
         CoreBuild core = placeCore(10, 10, Team.sharded), other = placeCore(30, 30, Team.sharded);
-        placeVault(13, 10, Team.sharded);
+        placeVault(15, 10, Team.sharded);
         core.items.add(Items.copper, 2000);
 
         core.changeTeam(Team.crux);
@@ -1181,7 +1223,7 @@ public class ApplicationTests{
     void coreSetTeamsNoDupe(){
         createCoreMap();
         CoreBuild core = placeCore(10, 10, Team.sharded), other = placeCore(30, 30, Team.sharded);
-        placeVault(13, 10, Team.sharded);
+        placeVault(15, 10, Team.sharded);
         core.items.add(Items.copper, 2000);
 
         Tile.setTeams(new int[]{core.tile.pos()}, Team.crux);
@@ -1196,10 +1238,11 @@ public class ApplicationTests{
         createCoreMap();
         state.rules.infiniteResources = true;
         CoreBuild core = placeCore(10, 10, Team.sharded);
-        Building vault = placeVault(7, 10, Team.sharded);
+        Building vault = placeVault(5, 10, Team.sharded);
         core.items.add(Items.copper, 1000);
 
-        Tile tile = world.tile(10, 10);
+        //shifting +1 hex east lets size-4 coreFoundation cover size-3 coreShard while touching the vault at (5,10)
+        Tile tile = world.tile(11, 10);
         Blocks.coreFoundation.beforePlaceBegan(tile, Blocks.coreShard);
         Blocks.coreFoundation.placeBegan(tile, Blocks.coreShard, null);
 
@@ -1215,8 +1258,8 @@ public class ApplicationTests{
         CoreBuild core = state.teams.playerCores().first();
         core.items.clear();
         core.items.add(Items.copper, 1000);
-        placeVault(core.tile.x + 3, core.tile.y, core.team);
-        placeVault(core.tile.x - 3, core.tile.y, core.team);
+        placeVault(core.tile.x + 5, core.tile.y, core.team);
+        placeVault(core.tile.x - 5, core.tile.y, core.team);
         assertEquals(1000, itemTotal(core.team, Items.copper));
 
         SaveIO.save(saveDirectory.child("cores.msav"));
@@ -1224,7 +1267,7 @@ public class ApplicationTests{
         SaveIO.load(saveDirectory.child("cores.msav"));
 
         CoreBuild loaded = state.teams.playerCores().first();
-        assertSame(loaded.items, world.build(loaded.tile.x + 3, loaded.tile.y).items);
+        assertSame(loaded.items, world.build(loaded.tile.x + 5, loaded.tile.y).items);
         assertEquals(1000, itemTotal(loaded.team, Items.copper));
     }
 

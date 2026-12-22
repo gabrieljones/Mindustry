@@ -72,7 +72,7 @@ public class VariableReactor extends PowerGenerator{
 
     //TODO: draw warmup fraction on block?
     public class VariableReactorBuild extends GeneratorBuild implements HeatConsumer{
-        public float[] sideHeat = new float[4];
+        public float[] sideHeat = new float[6];
         public float heat = 0f, instability, totalProgress, warmup, flash;
 
         @Override

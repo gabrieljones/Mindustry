@@ -113,8 +113,8 @@ public class SectorDamage{
                 Tile tile = frontier.removeFirst();
                 float currDamage = values[tile.x][tile.y] - falloff;
 
-                for(int i = 0; i < 4; i++){
-                    int cx = tile.x + Geometry.d4x[i], cy = tile.y + Geometry.d4y[i];
+                for(int i = 0; i < 6; i++){
+                    int cx = Hex.nearbyX(tile.x, tile.y, i), cy = Hex.nearbyY(tile.y, i);
 
                     //propagate to new tiles
                     if(tiles.in(cx, cy) && values[cx][cy] < currDamage){

@@ -52,7 +52,7 @@ public class CharacterOverlay extends OverlayFloor{
 
         TextureRegion reg = letterRegions[letterChar];
         Draw.tint(color);
-        Draw.rect(reg, plan.drawx(), plan.drawy(), plan.rotation * 90);
+        Draw.rect(reg, plan.drawx(), plan.drawy(), Hex.angle(plan.rotation));
         Draw.tint(Color.white);
     }
 

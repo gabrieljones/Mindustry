@@ -21,6 +21,7 @@ import mindustry.mod.*;
 import mindustry.mod.data.*;
 import mindustry.type.*;
 import mindustry.world.*;
+import mindustry.world.blocks.storage.*;
 import mindustry.world.meta.*;
 
 import java.io.*;
@@ -349,16 +350,22 @@ public abstract class SaveVersion extends SaveFileReader{
                 }
 
                 //set block only if this is the center; otherwise, it's handled elsewhere
+                boolean skippedOverlap = false;
                 if(isCenter){
-                    tile.setBlock(block);
-                    if(tile.build != null){
-                        if(!state.preview) state.allBuildings.add(tile.build);
-                        tile.build.enabled = true;
+                    //when loading legacy square-grid maps onto a hex grid, do not let air or adjacent legacy blocks overwrite an already-placed core's outer hex ring
+                    if(shouldSkipHexOverlap(context, width, height, tile, block)){
+                        skippedOverlap = true;
+                    }else{
+                        tile.setBlock(block);
+                        if(tile.build != null){
+                            if(!state.preview) state.allBuildings.add(tile.build);
+                            tile.build.enabled = true;
+                        }
                     }
                 }
 
                 //must be assigned after setBlock, because that can reset data
-                if(hadData){
+                if(hadData && !skippedOverlap){
                     tile.data = data;
                     tile.floorData = floorData;
                     tile.overlayData = overlayData;
@@ -368,7 +375,7 @@ public abstract class SaveVersion extends SaveFileReader{
 
                 if(hadEntity){
                     if(isCenter){ //only read entity for center blocks
-                        if(block.hasBuilding()){
+                        if(block.hasBuilding() && !skippedOverlap && tile.build != null){
                             try{
                                 readChunkReads(stream, (in, len) -> {
                                     byte revision = in.b();
@@ -378,7 +385,7 @@ public abstract class SaveVersion extends SaveFileReader{
                                 throw new IOException("Failed to read tile entity of block: " + block, e);
                             }
                         }else{
-                            //skip the entity region, as the entity and its IO code are now gone
+                            //skip the entity region, as the entity and its IO code are now gone (or overlapped a hex core)
                             skipChunk(stream);
                         }
 
@@ -388,7 +395,11 @@ public abstract class SaveVersion extends SaveFileReader{
                     int consecutives = stream.readUnsignedByte();
 
                     for(int j = i + 1; j < i + 1 + consecutives; j++){
-                        context.tile(j).setBlock(block);
+                        Tile other = context.tile(j);
+                        if(shouldSkipHexOverlap(context, width, height, other, block)){
+                            continue;
+                        }
+                        other.setBlock(block);
                     }
 
                     i += consecutives;
@@ -397,6 +408,27 @@ public abstract class SaveVersion extends SaveFileReader{
         }finally{
             if(!generating) context.end();
         }
+    }
+
+    /** Prevents legacy square-grid saves from erasing already-placed hex multiblock cores or air-clearing proxy tiles. */
+    protected boolean shouldSkipHexOverlap(WorldContext context, int width, int height, Tile tile, Block block){
+        boolean proxyMultiblock = tile.build != null && tile.build.block.isMultiblock() && !tile.isCenter();
+        if(proxyMultiblock && (block == Blocks.air || tile.build.block instanceof CoreBlock)){
+            return true;
+        }
+        if(block.isMultiblock() && !(block instanceof CoreBlock)){
+            final boolean[] hitCore = {false};
+            block.iterateTaken(tile.x, tile.y, (tx, ty) -> {
+                if(tx >= 0 && ty >= 0 && tx < width && ty < height){
+                    Tile other = context.tile(tx + ty * width);
+                    if(other != null && other.build != null && other.build.block instanceof CoreBlock){
+                        hitCore[0] = true;
+                    }
+                }
+            });
+            return hitCore[0];
+        }
+        return false;
     }
 
     public void writeTeamBlocks(DataOutput stream) throws IOException{

@@ -103,16 +103,21 @@ public class ShortChunkSaveVersion extends SaveVersion{
                 }
 
                 //set block only if this is the center; otherwise, it's handled elsewhere
+                boolean skippedOverlap = false;
                 if(isCenter){
-                    tile.setBlock(block);
-                    if(tile.build != null){
-                        if(!state.preview) state.allBuildings.add(tile.build);
-                        tile.build.enabled = true;
+                    if(shouldSkipHexOverlap(context, width, height, tile, block)){
+                        skippedOverlap = true;
+                    }else{
+                        tile.setBlock(block);
+                        if(tile.build != null){
+                            if(!state.preview) state.allBuildings.add(tile.build);
+                            tile.build.enabled = true;
+                        }
                     }
                 }
 
                 //must be assigned after setBlock, because that can reset data
-                if(hadDataNew){
+                if(hadDataNew && !skippedOverlap){
                     tile.data = data;
                     tile.floorData = floorData;
                     tile.overlayData = overlayData;
@@ -122,7 +127,7 @@ public class ShortChunkSaveVersion extends SaveVersion{
 
                 if(hadEntity){
                     if(isCenter){ //only read entity for center blocks
-                        if(block.hasBuilding()){
+                        if(block.hasBuilding() && !skippedOverlap && tile.build != null){
                             try{
                                 readLegacyShortChunk(stream, (in, len) -> {
                                     byte revision = in.b();
@@ -132,7 +137,7 @@ public class ShortChunkSaveVersion extends SaveVersion{
                                 throw new IOException("Failed to read tile entity of block: " + block, e);
                             }
                         }else{
-                            //skip the entity region, as the entity and its IO code are now gone
+                            //skip the entity region, as the entity and its IO code are now gone (or overlapped a hex core)
                             skipLegacyShortChunk(stream);
                         }
 
@@ -140,15 +145,22 @@ public class ShortChunkSaveVersion extends SaveVersion{
                     }
                 }else if(hadDataOld || hadDataNew){ //never read consecutive blocks if there's any kind of data
                     if(hadDataOld){
-                        tile.setBlock(block);
-                        //the old data format was only read in the case where there is no building, and only contained a single byte
-                        tile.data = stream.readByte();
+                        byte oldData = stream.readByte();
+                        if(!skippedOverlap){
+                            tile.setBlock(block);
+                            //the old data format was only read in the case where there is no building, and only contained a single byte
+                            tile.data = oldData;
+                        }
                     }
                 }else{
                     int consecutives = stream.readUnsignedByte();
 
                     for(int j = i + 1; j < i + 1 + consecutives; j++){
-                        context.tile(j).setBlock(block);
+                        Tile other = context.tile(j);
+                        if(shouldSkipHexOverlap(context, width, height, other, block)){
+                            continue;
+                        }
+                        other.setBlock(block);
                     }
 
                     i += consecutives;

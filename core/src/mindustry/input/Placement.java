@@ -6,6 +6,7 @@ import arc.math.*;
 import arc.math.geom.*;
 import arc.struct.*;
 import arc.util.pooling.*;
+import mindustry.core.*;
 import mindustry.entities.units.*;
 import mindustry.world.*;
 import mindustry.world.blocks.distribution.*;
@@ -96,25 +97,18 @@ public class Placement{
                 return normalizeLine(startX, startY, endX, endY);
             }
         }else{
-            return bres.lineNoDiagonal(startX, startY, endX, endY, Pools.get(Point2.class, Point2::new), points);
+            return normalizeLine(startX, startY, endX, endY);
         }
     }
 
-    /** Normalize two points into one straight line, no diagonals. */
+    /** Normalize two points into a connected hex line. */
     public static Seq<Point2> normalizeLine(int startX, int startY, int endX, int endY){
         Pools.freeAll(points);
         points.clear();
-        if(Math.abs(startX - endX) > Math.abs(startY - endY)){
-            //go width
-            for(int i = 0; i <= Math.abs(startX - endX); i++){
-                points.add(Pools.obtain(Point2.class, Point2::new).set(startX + i * Mathf.sign(endX - startX), startY));
-            }
-        }else{
-            //go height
-            for(int i = 0; i <= Math.abs(startY - endY); i++){
-                points.add(Pools.obtain(Point2.class, Point2::new).set(startX, startY + i * Mathf.sign(endY - startY)));
-            }
-        }
+        World.raycastEach(startX, startY, endX, endY, (x, y) -> {
+            points.add(Pools.obtain(Point2.class, Point2::new).set(x, y));
+            return false;
+        });
         return points;
     }
 
@@ -185,7 +179,7 @@ public class Placement{
     }
 
     public static boolean isSidePlace(Seq<BuildPlan> plans){
-        return plans.size > 1 && Mathf.mod(Tile.relativeTo(plans.first().x, plans.first().y, plans.get(1).x, plans.get(1).y) - plans.first().rotation, 2) == 1;
+        return plans.size > 1 && Hex.modDir(Tile.relativeTo(plans.first().x, plans.first().y, plans.get(1).x, plans.get(1).y) - plans.first().rotation) != 0;
     }
 
     public static void calculateBridges(Seq<BuildPlan> plans, ItemBridge bridge){
@@ -196,8 +190,8 @@ public class Placement{
         //common checks
         if(isSidePlace(plans) || plans.size == 0) return;
 
-        //check for orthogonal placement + unlocked state
-        if(!(plans.first().x == plans.peek().x || plans.first().y == plans.peek().y) || !bridge.unlockedNow()){
+        //check for collinear hex ray placement + unlocked state
+        if(Hex.absoluteRelativeTo(plans.first().x, plans.first().y, plans.peek().x, plans.peek().y) == -1 || !bridge.unlockedNow()){
             return;
         }
 
@@ -333,7 +327,7 @@ public class Placement{
     }
 
     private static float distanceHeuristic(int x1, int y1, int x2, int y2){
-        return Math.abs(x1 - x2) + Math.abs(y1 - y2);
+        return Hex.distance(x1, y1, x2, y2);
     }
 
     private static boolean validNode(Tile tile, Tile other){
@@ -368,8 +362,8 @@ public class Placement{
                 break;
             }
             closed.add(Point2.pack(next.x, next.y));
-            for(Point2 point : Geometry.d4){
-                int newx = next.x + point.x, newy = next.y + point.y;
+            for(int i = 0; i < 6; i++){
+                int newx = Hex.nearbyX(next.x, next.y, i), newy = Hex.nearbyY(next.y, i);
                 Tile child = world.tile(newx, newy);
                 if(child != null && validNode(next, child)){
                     if(closed.add(child.pos())){
@@ -417,18 +411,18 @@ public class Placement{
         normalizeArea(startx, starty, endx, endy, 0, snap, maxLength);
 
         float offset = block.offset;
+        float span = (block.size * 2 - 1) * scaling * tilesize / 2f;
 
-        drawResult.x = result.x * tilesize;
-        drawResult.y = result.y * tilesize;
-        drawResult.x2 = result.x2 * tilesize;
-        drawResult.y2 = result.y2 * tilesize;
+        drawResult.x = Hex.worldX(result.x, result.y);
+        drawResult.y = Hex.worldY(result.y);
+        drawResult.x2 = Hex.worldX(result.x2, result.y2);
+        drawResult.y2 = Hex.worldY(result.y2);
 
-        drawResult.x -= block.size * scaling * tilesize / 2;
-        drawResult.x2 += block.size * scaling * tilesize / 2;
+        drawResult.x -= span;
+        drawResult.x2 += span;
 
-
-        drawResult.y -= block.size * scaling * tilesize / 2;
-        drawResult.y2 += block.size * scaling * tilesize / 2;
+        drawResult.y -= span;
+        drawResult.y2 += span;
 
         drawResult.x += offset;
         drawResult.y += offset;
@@ -468,20 +462,9 @@ public class Placement{
             }
         }
 
-        int dx = endx - tilex, dy = endy - tiley;
-
-        if(Math.abs(dx) > Math.abs(dy)){
-            if(dx >= 0){
-                rotation = 0;
-            }else{
-                rotation = 2;
-            }
-        }else if(Math.abs(dx) < Math.abs(dy)){
-            if(dy >= 0){
-                rotation = 1;
-            }else{
-                rotation = 3;
-            }
+        if(tilex != endx || tiley != endy){
+            float angle = Angles.angle(Hex.worldX(tilex, tiley), Hex.worldY(tiley), Hex.worldX(endx, endy), Hex.worldY(endy));
+            rotation = Hex.angleToDir(angle);
         }
 
         if(endx < tilex){

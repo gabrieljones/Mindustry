@@ -39,7 +39,7 @@ public class Conduit extends LiquidBlock implements Autotiler{
     public TextureRegion[][][] rotateRegions;
 
     /** If true, the liquid region is padded at corners, so it doesn't stick out. */
-    public boolean padCorners = true;
+    public boolean padCorners = false;
     public boolean leaks = true;
     public @Nullable Block junctionReplacement, bridgeReplacement, rotBridgeReplacement;
 
@@ -69,38 +69,7 @@ public class Conduit extends LiquidBlock implements Autotiler{
     public void load(){
         super.load();
 
-        rotateRegions = new TextureRegion[4][2][animationFrames];
-
-        if(renderer != null){
-            float pad = rotatePad;
-            var frames = renderer.getFluidFrames();
-
-            for(int rot = 0; rot < 4; rot++){
-                for(int fluid = 0; fluid < 2; fluid++){
-                    for(int frame = 0; frame < animationFrames; frame++){
-                        TextureRegion base = frames[fluid][frame];
-                        TextureRegion result = new TextureRegion();
-                        result.set(base);
-
-                        if(rot == 0){
-                            result.setX(result.getX() + pad);
-                            result.setHeight(result.height - pad);
-                        }else if(rot == 1){
-                            result.setWidth(result.width - pad);
-                            result.setHeight(result.height - pad);
-                        }else if(rot == 2){
-                            result.setWidth(result.width - pad);
-                            result.setY(result.getY() + pad);
-                        }else{
-                            result.setX(result.getX() + pad);
-                            result.setY(result.getY() + pad);
-                        }
-
-                        rotateRegions[rot][fluid][frame] = result;
-                    }
-                }
-            }
-        }
+        rotateRegions = new TextureRegion[6][2][animationFrames];
     }
 
     @Override
@@ -113,9 +82,9 @@ public class Conduit extends LiquidBlock implements Autotiler{
 
         Draw.scl(bits[1], bits[2]);
         Draw.color(botColor, pa * botColor.a);
-        Draw.rect(botRegions[bits[0]], plan.drawx(), plan.drawy(), plan.rotation * 90);
+        Draw.rect(botRegions[bits[0]], plan.drawx(), plan.drawy(), Hex.angle(plan.rotation));
         Draw.color(Color.white, pa);
-        Draw.rect(topRegions[bits[0]], plan.drawx(), plan.drawy(), plan.rotation * 90);
+        Draw.rect(topRegions[bits[0]], plan.drawx(), plan.drawy(), Hex.angle(plan.rotation));
         Draw.scl();
     }
 
@@ -124,11 +93,11 @@ public class Conduit extends LiquidBlock implements Autotiler{
         if(junctionReplacement == null) return this;
 
         Boolf<Point2> cont = p -> plans.contains(o -> o.x == req.x + p.x && o.y == req.y + p.y && (req.block instanceof Conduit || req.block instanceof LiquidJunction));
-        return cont.get(Geometry.d4(req.rotation)) &&
-            cont.get(Geometry.d4(req.rotation - 2)) &&
+        return cont.get(Hex.getOffset(req.y, req.rotation)) &&
+            cont.get(Hex.getOffset(req.y, Hex.opposite(req.rotation))) &&
             req.tile() != null &&
             req.tile().block() instanceof Conduit &&
-            Mathf.mod(req.build().rotation - req.rotation, 2) == 1 ? junctionReplacement : this;
+            Mathf.mod(req.build().rotation - req.rotation, 3) != 0 ? junctionReplacement : this;
     }
 
     @Override
@@ -174,10 +143,11 @@ public class Conduit extends LiquidBlock implements Autotiler{
 
             //draw extra conduits facing this one for tiling purposes
             Draw.z(Layer.blockUnder);
-            for(int i = 0; i < 4; i++){
+            for(int i = 0; i < 6; i++){
                 if((blending & (1 << i)) != 0){
-                    int dir = r - i;
-                    drawAt(x + Geometry.d4x(dir) * tilesize*0.75f, y + Geometry.d4y(dir) * tilesize*0.75f, 0, i == 0 ? r : dir, i != 0 ? SliceMode.bottom : SliceMode.top, under);
+                    int dir = Hex.modDir(r - i);
+                    Tmp.v1.trns(dir * 60f, tilesize * 0.75f);
+                    drawAt(x + Tmp.v1.x, y + Tmp.v1.y, 0, i == 0 ? r : dir, i != 0 ? SliceMode.bottom : SliceMode.top, under);
                 }
             }
 
@@ -194,27 +164,18 @@ public class Conduit extends LiquidBlock implements Autotiler{
         }
 
         protected void drawAt(float x, float y, int bits, int rotation, SliceMode slice, boolean under){
-            float angle = rotation * 90f;
+            float angle = Hex.angle(rotation);
             if(under){
                 Draw.rect(sliced(botRegions[bits], slice), x, y, angle);
             }else{
-                int offset = yscl == -1 ? 3 : 0;
-
                 int frame = liquids.current().getAnimationFrame();
                 int gas = liquids.current().gas ? 1 : 0;
-                float ox = 0f, oy = 0f;
-                int wrapRot = (rotation + offset) % 4;
-                TextureRegion liquidr = bits == 1 && padCorners ? rotateRegions[wrapRot][gas][frame] : renderer.fluidFrames[gas][frame];
-
-                if(bits == 1 && padCorners){
-                    ox = rotateOffsets[wrapRot][0];
-                    oy = rotateOffsets[wrapRot][1];
-                }
+                TextureRegion liquidr = renderer.fluidFrames[gas][frame];
 
                 //the drawing state machine sure was a great design choice with no downsides or hidden behavior!!!
                 float xscl = Draw.xscl, yscl = Draw.yscl;
                 Draw.scl(1f, 1f);
-                Drawf.liquid(sliced(liquidr, slice), x + ox, y + oy, smoothLiquid, liquids.current().color.write(Tmp.c1).a(1f));
+                Drawf.liquid(sliced(liquidr, slice), x, y, smoothLiquid, liquids.current().color.write(Tmp.c1).a(1f));
                 Draw.scl(xscl, yscl);
 
                 Draw.rect(sliced(topRegions[bits], slice), x, y, angle);
@@ -241,7 +202,7 @@ public class Conduit extends LiquidBlock implements Autotiler{
         public boolean acceptLiquid(Building source, Liquid liquid){
             noSleep();
             return (liquids.current() == liquid || liquids.currentAmount() < 0.2f)
-                && (tile == null || source == this || (source.relativeTo(tile.x, tile.y) + 2) % 4 != rotation);
+                && (tile == null || source == this || Hex.opposite(source.relativeTo(tile.x, tile.y)) != rotation);
         }
 
         @Override

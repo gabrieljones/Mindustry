@@ -37,7 +37,7 @@ public class PowerDiode extends Block{
     @Override
     public void drawPlanRegion(BuildPlan plan, Eachable<BuildPlan> list){
         Draw.rect(fullIcon, plan.drawx(), plan.drawy());
-        Draw.rect(arrow, plan.drawx(), plan.drawy(), !rotate ? 0 : plan.rotation * 90);
+        Draw.rect(arrow, plan.drawx(), plan.drawy(), !rotate ? 0 : Hex.angle(plan.rotation));
     }
 
     // battery % of the graph on either side, defaults to zero

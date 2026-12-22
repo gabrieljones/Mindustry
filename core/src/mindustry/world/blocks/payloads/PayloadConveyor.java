@@ -48,11 +48,12 @@ public class PayloadConveyor extends Block{
     public void drawPlace(int x, int y, int rotation, boolean valid){
         super.drawPlace(x, y, rotation, valid);
 
-        int ntrns = size;
+        int ntrns = size * 2 - 1;
 
-        for(int i = 0; i < 4; i++){
-            Tile tile = world.tile(x + Geometry.d4x[i] * ntrns, y + Geometry.d4y[i] * ntrns);
-            if(tile != null && tile.build != null && tile.isCenter() && tile.build.block.outputsPayload && tile.build.block.size == size && (i == rotation || tile.block().rotate && i == (tile.build.rotation + 2) % 4)){
+        for(int i = 0; i < 6; i++){
+            Point2 p = Hex.nearby(x, y, i, ntrns, Tmp.p1);
+            Tile tile = world.tile(p.x, p.y);
+            if(tile != null && tile.build != null && tile.isCenter() && tile.build.block.outputsPayload && tile.build.block.size == size && (i == rotation || tile.block().rotate && i == Hex.opposite(tile.build.rotation))){
                 Drawf.selected(tile.x, tile.y, tile.block(), tile.build.team.color);
             }
         }
@@ -70,7 +71,7 @@ public class PayloadConveyor extends Block{
         super.init();
 
         //increase clip size for oversize loads
-        clipSize = Math.max(clipSize, size * tilesize * 2.1f);
+        clipSize = Math.max(clipSize, (size * 2 - 1) * tilesize * 2.1f);
     }
 
     public class PayloadConveyorBuild extends Building{
@@ -102,18 +103,14 @@ public class PayloadConveyor extends Block{
         public void onProximityUpdate(){
             super.onProximityUpdate();
 
-            Building accept = nearby(Geometry.d4(rotation).x * (size/2+1), Geometry.d4(rotation).y * (size/2+1));
-            //next block must be aligned and of the same size
+            Point2 p = Hex.nearby(tileX(), tileY(), rotation, size, Tmp.p1);
+            Building accept = world.build(p.x, p.y);
+            Point2 aligned = Hex.nearby(tileX(), tileY(), rotation, size * 2 - 1, Tmp.p2);
+            //next block must be aligned and of the same size or larger
             if(accept != null && (
-                //same size
-                (accept.block.size == size && tileX() + Geometry.d4(rotation).x * size == accept.tileX() && tileY() + Geometry.d4(rotation).y * size == accept.tileY()) ||
-
-                //differing sizes
-                (accept.block.size > size &&
-                    (rotation % 2 == 0 ? //check orientation
-                    Math.abs(accept.y - y) <= (accept.block.size * tilesize - size * tilesize)/2f : //check Y alignment
-                    Math.abs(accept.x - x) <= (accept.block.size * tilesize - size * tilesize)/2f   //check X alignment
-                )))){
+                (accept.block.size == size && aligned.x == accept.tileX() && aligned.y == accept.tileY()) ||
+                (accept.block.size > size)
+            )){
                 next = accept;
             }else{
                 next = null;
@@ -122,8 +119,8 @@ public class PayloadConveyor extends Block{
         }
 
         void checkBlocked(){
-            int ntrns = 1 + size/2;
-            Tile next = tile.nearby(Geometry.d4(rotation).x * ntrns, Geometry.d4(rotation).y * ntrns);
+            Point2 p = Hex.nearby(tile.x, tile.y, rotation, size, Tmp.p1);
+            Tile next = world.tile(p.x, p.y);
             blocked = (next != null && next.solid() && !(next.block().outputsPayload || next.block().acceptsPayload)) || (this.next != null && this.next.payloadCheck(rotation));
         }
 
@@ -237,20 +234,20 @@ public class PayloadConveyor extends Block{
             Tmp.v1.set(widthPrev, heightPrev).rotate(rot);
             Draw.rect(clipped, x + Tmp.v1.x, y + Tmp.v1.y, rot);
 
-            for(int i = 0; i < 4; i++){
+            for(int i = 0; i < 6; i++){
                 if(blends(i) && i != rotation){
                     Draw.alpha(1f - Interp.pow5In.apply(fract()));
                     //prev from back
-                    Tmp.v1.set(widthPrev, heightPrev).rotate(i * 90 + 180);
-                    Draw.rect(clipped, x + Tmp.v1.x, y + Tmp.v1.y, i * 90 + 180);
+                    Tmp.v1.set(widthPrev, heightPrev).rotate(i * 60f + 180f);
+                    Draw.rect(clipped, x + Tmp.v1.x, y + Tmp.v1.y, i * 60f + 180f);
                 }
             }
 
             Draw.reset();
 
-            for(int i = 0; i < 4; i++){
+            for(int i = 0; i < 6; i++){
                 if(!blends(i)){
-                    Draw.rect(edgeRegion, x, y, i * 90);
+                    Draw.rect(edgeRegion, x, y, i * 60f);
                 }
             }
 

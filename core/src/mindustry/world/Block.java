@@ -486,8 +486,9 @@ public class Block extends UnlockableContent implements Senseable{
     public float percentSolid(int x, int y){
         Tile tile = world.tile(x, y);
         if(tile == null) return 0;
+        float area = Hex.area(size);
         return tile.getLinkedTilesAs(this, tempTiles)
-            .sumf(other -> !other.floor().isLiquid ? 1f : 0f) / size / size;
+            .sumf(other -> !other.floor().isLiquid ? 1f : 0f) / area;
     }
 
     public void drawEnvironmentLight(Tile tile){
@@ -497,18 +498,19 @@ public class Block extends UnlockableContent implements Senseable{
     /** Drawn when you are placing a block. */
     public void drawPlace(int x, int y, int rotation, boolean valid){
         drawPotentialLinks(x, y);
-        drawOverlay(x * tilesize + offset, y * tilesize + offset, rotation);
+        drawOverlay(Hex.worldX(x, y), Hex.worldY(y), rotation);
     }
 
     /** Draws a region to overlay a specific side of this block. This method makes sure it is placed at the edge of the side. */
     public void drawSideRegion(TextureRegion region, float x, float y, int rotation){
-        var p = Geometry.d4[Mathf.mod(rotation, 4)];
-        float s = size * tilesize/2f;
+        float angle = Hex.angle(rotation);
+        Tmp.v1.trns(angle, 1f);
+        float s = (size * 2 - 1) * tilesize / 2f;
 
         Draw.rect(region,
-        x + p.x * (s - region.width/2f * region.scl()),
-        y + p.y * (s - region.width/2f * region.scl()),
-        rotation * 90f
+        x + Tmp.v1.x * (s - region.width/2f * region.scl()),
+        y + Tmp.v1.y * (s - region.width/2f * region.scl()),
+        angle
         );
     }
 
@@ -516,20 +518,21 @@ public class Block extends UnlockableContent implements Senseable{
         if((consumesPower || outputsPower) && hasPower && connectedPower){
             Tile tile = world.tile(x, y);
             if(tile != null){
+                float wx = Hex.worldX(x, y) + offset, wy = Hex.worldY(y) + offset;
                 PowerNode.getNodeLinks(tile, this, player.team(), other -> {
                     PowerNode node = (PowerNode)other.block;
                     Draw.color(node.laserColor1, Renderer.laserOpacity * 0.5f);
-                    node.drawLaser(x * tilesize + offset, y * tilesize + offset, other.x, other.y, size, other.block.size);
+                    node.drawLaser(wx, wy, other.x, other.y, size, other.block.size);
 
-                    Drawf.square(other.x, other.y, other.block.size * tilesize / 2f + 2f, Pal.place);
+                    Drawf.square(other.x, other.y, (other.block.size * 2 - 1) * tilesize / 2f + 2f, Pal.place);
                 });
 
                 BeamNode.getNodeLinks(tile, this, player.team(), other -> {
                     BeamNode node = (BeamNode)other.block;
                     Draw.color(node.laserColor1, Renderer.laserOpacity * 0.5f);
-                    node.drawLaser(other.x, other.y, x * tilesize + offset, y * tilesize + offset, size, other.block.size);
+                    node.drawLaser(other.x, other.y, wx, wy, size, other.block.size);
 
-                    Drawf.square(other.x, other.y, other.block.size * tilesize / 2f + 2f, Pal.place);
+                    Drawf.square(other.x, other.y, (other.block.size * 2 - 1) * tilesize / 2f + 2f, Pal.place);
                 });
             }
         }
@@ -552,7 +555,7 @@ public class Block extends UnlockableContent implements Senseable{
         float width = layout.width;
 
         font.setColor(color);
-        float dx = x * tilesize + offset, dy = y * tilesize + offset + size * tilesize / 2f + 3;
+        float dx = Hex.worldX(x, y) + offset, dy = Hex.worldY(y) + offset + (size * 2 - 1) * tilesize / 2f + 3;
         font.draw(text, dx, dy + layout.height + 1, Align.center);
         dy -= 1f;
         if(drawLine){
@@ -771,8 +774,8 @@ public class Block extends UnlockableContent implements Senseable{
         super.afterPatch();
         barMap.clear();
         setBars();
-        offset = ((size + 1) % 2) * tilesize / 2f;
-        sizeOffset = -((size - 1) / 2);
+        offset = 0f;
+        sizeOffset = 0;
 
         itemFilter = new boolean[content.items().size];
         liquidFilter = new boolean[content.liquids().size];
@@ -869,7 +872,7 @@ public class Block extends UnlockableContent implements Senseable{
     public void drawDefaultPlanRegion(BuildPlan plan, Eachable<BuildPlan> list){
         TextureRegion reg = getPlanRegion(plan, list);
         float a = Draw.getColorAlpha();
-        Draw.rect(reg, plan.drawx(), plan.drawy(), !rotate || !rotateDraw ? 0 : plan.rotation * 90);
+        Draw.rect(reg, plan.drawx(), plan.drawy(), !rotate || !rotateDraw ? 0 : Hex.angle(plan.rotation));
 
         if(plan.worldContext && player != null && teamRegion != null && teamRegion.found()){
             if(teamRegions[player.team().id] == teamRegion) Draw.color(player.team().color, a);
@@ -947,38 +950,27 @@ public class Block extends UnlockableContent implements Senseable{
 
     /** sets {@param out} to the index-th side outside of this block, using the given rotation. */
     public void nearbySide(int x, int y, int rotation, int index, Point2 out){
-        int cornerX = x - (size-1)/2, cornerY = y - (size-1)/2, s = size;
-        switch(rotation){
-            case 0 -> out.set(cornerX + s, cornerY + index);
-            case 1 -> out.set(cornerX + index, cornerY + s);
-            case 2 -> out.set(cornerX - 1, cornerY + index);
-            case 3 -> out.set(cornerX + index, cornerY - 1);
+        int dir = Hex.modDir(rotation);
+        Hex.nearby(x, y, dir, size, out);
+        int offsetIndex = index - size / 2;
+        if(offsetIndex > 0){
+            Hex.nearby(out.x, out.y, (dir + 2) % 6, offsetIndex, out);
+        }else if(offsetIndex < 0){
+            Hex.nearby(out.x, out.y, (dir + 4) % 6, -offsetIndex, out);
         }
     }
 
-    public Point2[] getEdges(){
-        return Edges.getEdges(size);
+    public void iterateEdges(int x, int y, Intc2 consumer){
+        Edges.iterateEdges(size, x, y, consumer);
     }
 
-    public Point2[] getInsideEdges(){
-        return Edges.getInsideEdges(size);
+    public void iterateInsideEdges(int x, int y, Intc2 consumer){
+        Edges.iterateInsideEdges(size, x, y, consumer);
     }
 
     /** Iterate through ever grid position taken up by this block. */
     public void iterateTaken(int x, int y, Intc2 placer){
-        if(isMultiblock()){
-            int offsetx = -(size - 1) / 2;
-            int offsety = -(size - 1) / 2;
-
-            for(int dx = 0; dx < size; dx++){
-                for(int dy = 0; dy < size; dy++){
-                    placer.get(dx + offsetx + x, dy + offsety + y);
-                }
-            }
-
-        }else{
-            placer.get(x, y);
-        }
+        Hex.getDisk(x, y, size - 1, placer);
     }
 
     /** @return special icons to outline and save with an -outline variant. Vanilla only. */
@@ -1017,11 +1009,11 @@ public class Block extends UnlockableContent implements Senseable{
     }
 
     public void updateClipRadius(float radiusInWorldUnits){
-        clipSize = Math.max(clipSize, this.size * tilesize + radiusInWorldUnits * 2f);
+        clipSize = Math.max(clipSize, (this.size * 2 - 1) * tilesize + radiusInWorldUnits * 2f);
     }
 
     public Rect bounds(int x, int y, Rect rect){
-        return rect.setSize(size * tilesize).setCenter(x * tilesize + offset, y * tilesize + offset);
+        return rect.setSize((size * 2 - 1) * tilesize).setCenter(Hex.worldX(x, y) + offset, Hex.worldY(y) + offset);
     }
 
     public boolean isMultiblock(){
@@ -1415,7 +1407,7 @@ public class Block extends UnlockableContent implements Senseable{
                 (int)(size * size * scaledHealth);
         }
 
-        clipSize = Math.max(clipSize, size * tilesize);
+        clipSize = Math.max(clipSize, (size * 2 - 1) * tilesize);
 
         lightClipSize = Math.max(lightClipSize, clipSize);
 
@@ -1447,8 +1439,8 @@ public class Block extends UnlockableContent implements Senseable{
             acceptsItems = true;
         }
 
-        offset = ((size + 1) % 2) * tilesize / 2f;
-        sizeOffset = -((size - 1) / 2);
+        offset = 0f;
+        sizeOffset = 0;
 
         if(requirements.length > 0 && buildTime < 0){
             buildTime = 0f;
@@ -1655,9 +1647,8 @@ public class Block extends UnlockableContent implements Senseable{
     }
 
     public void flipRotation(BuildPlan req, boolean x){
-        if((x == (req.rotation % 2 == 0)) != invertFlip){
-            req.rotation = planRotation(Mathf.mod(req.rotation + 2, 4));
-        }
+        boolean horiz = x != invertFlip;
+        req.rotation = planRotation(horiz ? Hex.modDir(3 - req.rotation) : Hex.modDir(-req.rotation));
     }
 
     /** Fills the specified array with the list of configuration options this block has. Only used for plans. */

@@ -80,7 +80,7 @@ public class StackRouter extends DuctRouter{
                 Draw.z(Layer.blockAdditive);
                 Draw.color(glowColor, glowAlpha * power.status);
                 Draw.blend(Blending.additive);
-                Draw.rect(glowRegion, x, y, rotation * 90);
+                Draw.rect(glowRegion, x, y, rotdeg());
                 Draw.blend();
                 Draw.color();
             }

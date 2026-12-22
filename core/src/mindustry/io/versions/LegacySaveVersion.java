@@ -54,7 +54,8 @@ public abstract class LegacySaveVersion extends LegacyRegionSaveVersion{
                 if(block == null) block = Blocks.air;
 
                 //occupied by multiblock part
-                boolean occupied = tile.build != null && !tile.isCenter() && (tile.build.block == block || block == Blocks.air);
+                boolean occupied = (tile.build != null && !tile.isCenter() && (tile.build.block == block || block == Blocks.air))
+                    || shouldSkipHexOverlap(context, width, height, tile, block);
 
                 //do not override occupied cells
                 if(!occupied){
@@ -66,29 +67,33 @@ public abstract class LegacySaveVersion extends LegacyRegionSaveVersion{
                 }
 
                 if(block.hasBuilding()){
-                    try{
-                        readLegacyShortChunk(stream, (in, len) -> {
-                            byte version = in.b();
-                            //legacy impl of Building#read()
-                            tile.build.health = stream.readUnsignedShort();
-                            byte packedrot = stream.readByte();
-                            byte team = Pack.leftByte(packedrot) == 8 ? stream.readByte() : Pack.leftByte(packedrot);
-                            byte rotation = Pack.rightByte(packedrot);
+                    if(occupied || tile.build == null){
+                        skipLegacyShortChunk(stream);
+                    }else{
+                        try{
+                            readLegacyShortChunk(stream, (in, len) -> {
+                                byte version = in.b();
+                                //legacy impl of Building#read()
+                                tile.build.health = stream.readUnsignedShort();
+                                byte packedrot = stream.readByte();
+                                byte team = Pack.leftByte(packedrot) == 8 ? stream.readByte() : Pack.leftByte(packedrot);
+                                byte rotation = Pack.rightByte(packedrot);
 
-                            tile.setTeam(Team.get(team));
-                            tile.build.rotation = rotation;
+                                tile.setTeam(Team.get(team));
+                                tile.build.rotation = rotation;
 
-                            if(tile.build.items != null) tile.build.items.read(in, true);
-                            if(tile.build.power != null) tile.build.power.read(in, true);
-                            if(tile.build.liquids != null) tile.build.liquids.read(in, true);
-                            //skip cons.valid boolean, it's not very important here
-                            stream.readByte();
+                                if(tile.build.items != null) tile.build.items.read(in, true);
+                                if(tile.build.power != null) tile.build.power.read(in, true);
+                                if(tile.build.liquids != null) tile.build.liquids.read(in, true);
+                                //skip cons.valid boolean, it's not very important here
+                                stream.readByte();
 
-                            //read only from subclasses!
-                            tile.build.read(in, version);
-                        });
-                    }catch(Throwable e){
-                        throw new IOException("Failed to read tile entity of block: " + block, e);
+                                //read only from subclasses!
+                                tile.build.read(in, version);
+                            });
+                        }catch(Throwable e){
+                            throw new IOException("Failed to read tile entity of block: " + block, e);
+                        }
                     }
 
                     context.onReadBuilding();
@@ -98,7 +103,11 @@ public abstract class LegacySaveVersion extends LegacyRegionSaveVersion{
                     //air is a waste of time and may mess up multiblocks
                     if(block != Blocks.air){
                         for(int j = i + 1; j < i + 1 + consecutives; j++){
-                            context.tile(j).setBlock(block);
+                            Tile other = context.tile(j);
+                            if(shouldSkipHexOverlap(context, width, height, other, block)){
+                                continue;
+                            }
+                            other.setBlock(block);
                         }
                     }
 
