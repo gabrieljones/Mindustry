@@ -7,6 +7,7 @@ import mindustry.annotations.Annotations.*;
 import mindustry.entities.*;
 import mindustry.gen.*;
 import mindustry.type.*;
+import mindustry.world.*;
 import mindustry.world.blocks.environment.*;
 
 import static mindustry.Vars.*;
@@ -62,10 +63,13 @@ abstract class MechComp implements Posc, Hitboxc, Unitc, Mechc, ElevationMovec{
     public @Nullable Floor drownFloor(){
         //large mechs can only drown when all the nearby floors are deep
         if(hitSize >= 12 && canDrown()){
-            for(Point2 p : Geometry.d8){
-                Floor f = world.floorWorld(x + p.x * tilesize, y + p.y * tilesize);
-                if(!f.isDeep()){
-                    return null;
+            Tile on = tileOn();
+            if(on != null){
+                for(int dir = 0; dir < 6; dir++){
+                    Tile other = on.nearby(dir);
+                    if(other == null || !other.floor().isDeep()){
+                        return null;
+                    }
                 }
             }
         }

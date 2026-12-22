@@ -55,13 +55,14 @@ public class Lightning{
                 bhit = false;
                 Vec2 from = lines.get(lines.size - 2);
                 Vec2 to = lines.get(lines.size - 1);
-                World.raycastEach(World.toTile(from.getX()), World.toTile(from.getY()), World.toTile(to.getX()), World.toTile(to.getY()), (wx, wy) -> {
+                World.raycastEach(Hex.worldToTileX(from.getX(), from.getY()), Hex.worldToTileY(from.getX(), from.getY()),
+                Hex.worldToTileX(to.getX(), to.getY()), Hex.worldToTileY(to.getX(), to.getY()), (wx, wy) -> {
 
                     Tile tile = world.tile(wx, wy);
                     if(tile != null && (tile.build != null && tile.build.isInsulated()) && tile.team() != team){
                         bhit = true;
                         //snap it instead of removing
-                        lines.get(lines.size - 1).set(wx * tilesize, wy * tilesize);
+                        lines.get(lines.size - 1).set(Hex.worldX(wx, wy), Hex.worldY(wy));
                         return true;
                     }
                     return false;

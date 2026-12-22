@@ -19,8 +19,20 @@ public class HexGridTests{
                 Hex.worldToTile(wx, wy, out);
                 assertEquals(x, out.x, "X mismatch at (" + x + ", " + y + ")");
                 assertEquals(y, out.y, "Y mismatch at (" + x + ", " + y + ")");
+                assertEquals(x, Hex.worldToTileX(wx, wy), "worldToTileX mismatch at (" + x + ", " + y + ")");
+                assertEquals(y, Hex.worldToTileY(wx, wy), "worldToTileY mismatch at (" + x + ", " + y + ")");
+
+                //test slightly perturbed point inside Voronoi cell
+                assertEquals(x, Hex.worldToTileX(wx + 1.5f, wy - 1.2f));
+                assertEquals(y, Hex.worldToTileY(wx + 1.5f, wy - 1.2f));
             }
         }
+
+        assertEquals(Hex.HEX_RADIUS, Hex.blockRadius(1), 1e-4f);
+        assertEquals(30f, Hex.blockOutlineAngle(1), 1e-4f);
+        assertEquals(0f, Hex.blockOutlineAngle(2), 1e-4f);
+        assertTrue(Hex.blockRadius(2) > Hex.blockRadius(1));
+        assertTrue(Hex.blockRadius(3) > Hex.blockRadius(2));
     }
 
     @Test

@@ -210,8 +210,8 @@ public class MenuRenderer implements Disposable{
 
     public void render(){
         time += Time.delta;
-        float scaling = Math.max(Scl.scl(4f), Math.max(Core.graphics.getWidth() / ((width - 1f) * tilesize), Core.graphics.getHeight() / ((height - 1f) * tilesize)));
-        camera.position.set(width * tilesize / 2f, height * tilesize / 2f);
+        float scaling = Math.max(Scl.scl(4f), Math.max(Core.graphics.getWidth() / ((width - 1f) * tilesize), Core.graphics.getHeight() / ((height - 1f) * Hex.HEX_Y_STEP)));
+        camera.position.set(width * tilesize / 2f, height * Hex.HEX_Y_STEP / 2f);
         camera.resize(Core.graphics.getWidth() / scaling,
         Core.graphics.getHeight() / scaling);
 
@@ -224,8 +224,8 @@ public class MenuRenderer implements Disposable{
         batch.endDraw();
         Draw.color();
         Draw.rect(Draw.wrap(shadows.getTexture()),
-        width * tilesize / 2f - 4f, height * tilesize / 2f - 4f,
-        width * tilesize, -height * tilesize);
+        width * tilesize / 2f - tilesize / 2f, height * Hex.HEX_Y_STEP / 2f - Hex.HEX_Y_STEP / 2f,
+        width * tilesize, -height * Hex.HEX_Y_STEP);
         Draw.flush();
         batch.beginDraw();
         batch.drawCache(cacheWall);
@@ -256,7 +256,7 @@ public class MenuRenderer implements Disposable{
 
     private void flyers(Floatc2 cons){
         float tw = width * tilesize * 1f + tilesize;
-        float th = height * tilesize * 1f + tilesize;
+        float th = height * Hex.HEX_Y_STEP * 1f + Hex.HEX_Y_STEP;
         float range = 500f;
         float offset = -100f;
 

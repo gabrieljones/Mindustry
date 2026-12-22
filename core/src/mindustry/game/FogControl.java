@@ -12,6 +12,7 @@ import mindustry.game.EventType.*;
 import mindustry.gen.*;
 import mindustry.io.SaveFileReader.*;
 import mindustry.io.*;
+import mindustry.world.*;
 import mindustry.world.meta.*;
 
 import java.io.*;
@@ -111,7 +112,7 @@ public final class FogControl implements CustomChunk{
     }
 
     public boolean isVisible(Team team, float x, float y){
-        return isVisibleTile(team, World.toTile(x), World.toTile(y));
+        return isVisibleTile(team, Hex.worldToTileX(x, y), Hex.worldToTileY(x, y));
     }
 
     public boolean isVisibleTile(Team team, int x, int y){

@@ -385,7 +385,7 @@ public class Teams{
                     }
                 }
                 if(any){
-                    Geometry.circle(World.toTile(x), World.toTile(y), world.width(), world.height(), Mathf.round(range / tilesize), (tx, ty) -> {
+                    Geometry.circle(Hex.worldToTileX(x, y), Hex.worldToTileY(x, y), world.width(), world.height(), Mathf.round(range / tilesize), (tx, ty) -> {
                         Tile t = world.rawTile(tx, ty);
                         Block result = sector.planet.sectorCaptureReplacements.get(t.floor());
                         if(result != null && !cores.contains(c -> c.within(t, range))){

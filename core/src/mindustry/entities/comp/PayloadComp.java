@@ -164,12 +164,13 @@ abstract class PayloadComp implements Posc, Rotc, Hitboxc, Unitc{
 
         if(payload instanceof BuildPayload b){
             Building tile = b.build;
-            int tx = World.toTile(x - tile.block.offset), ty = World.toTile(y - tile.block.offset);
+            int tx = Hex.worldToTileX(x - tile.block.offset, y - tile.block.offset);
+            int ty = Hex.worldToTileY(x - tile.block.offset, y - tile.block.offset);
             on = Vars.world.tile(tx, ty);
             return on != null && Build.validPlace(tile.block, tile.team, tx, ty, tile.rotation, false);
         }else if(payload instanceof UnitPayload p){
             var u = p.unit;
-            return !(!u.canPass(World.toTile(x + Tmp.v1.x), World.toTile(y + Tmp.v1.y)) || Units.count(x, y, u.physicSize(), o -> o.isGrounded() && o.hitSize > 14f) > 1);
+            return !(!u.canPass(Hex.worldToTileX(x + Tmp.v1.x, y + Tmp.v1.y), Hex.worldToTileY(x + Tmp.v1.x, y + Tmp.v1.y)) || Units.count(x, y, u.physicSize(), o -> o.isGrounded() && o.hitSize > 14f) > 1);
         }
         return false;
     }
@@ -182,7 +183,7 @@ abstract class PayloadComp implements Posc, Rotc, Hitboxc, Unitc{
 
         //can't drop ground units
         //allow stacking for small units for now - otherwise, unit transfer would get annoying
-        if(!u.canPass(World.toTile(x + Tmp.v1.x), World.toTile(y + Tmp.v1.y)) || Units.count(x, y, u.physicSize(), o -> o.isGrounded() && o.hitSize > 14f) > 1){
+        if(!u.canPass(Hex.worldToTileX(x + Tmp.v1.x, y + Tmp.v1.y), Hex.worldToTileY(x + Tmp.v1.x, y + Tmp.v1.y)) || Units.count(x, y, u.physicSize(), o -> o.isGrounded() && o.hitSize > 14f) > 1){
             return false;
         }
 
@@ -208,7 +209,8 @@ abstract class PayloadComp implements Posc, Rotc, Hitboxc, Unitc{
     /** @return whether the tile has been successfully placed. */
     boolean dropBlock(BuildPayload payload){
         Building tile = payload.build;
-        int tx = World.toTile(x - tile.block.offset), ty = World.toTile(y - tile.block.offset);
+        int tx = Hex.worldToTileX(x - tile.block.offset, y - tile.block.offset);
+        int ty = Hex.worldToTileY(x - tile.block.offset, y - tile.block.offset);
         Tile on = Vars.world.tile(tx, ty);
         if(on != null && Build.validPlace(tile.block, tile.team, tx, ty, tile.rotation, false)){
             payload.place(on, tile.rotation);

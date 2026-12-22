@@ -136,9 +136,9 @@ public class BlockRenderer{
             }
 
             int avgx = (int)(camera.position.x / tilesize);
-            int avgy = (int)(camera.position.y / tilesize);
+            int avgy = (int)(camera.position.y / Hex.HEX_Y_STEP);
             int rangex = (int)(camera.width / tilesize / 2) + 2;
-            int rangey = (int)(camera.height / tilesize / 2) + 2;
+            int rangey = (int)(camera.height / Hex.HEX_Y_STEP / 2) + 2;
 
             if(Math.abs(avgx - event.tile.x) <= rangex && Math.abs(avgy - event.tile.y) <= rangey){
                 lastCamY = lastCamX = -99; //invalidate camera position so blocks get updated
@@ -873,13 +873,10 @@ public class BlockRenderer{
 
     public void updateShadow(Building build){
         if(build.tile == null) return;
-        int size = build.block.size, of = build.block.sizeOffset, tx = build.tile.x, ty = build.tile.y;
-
-        for(int x = 0; x < size; x++){
-            for(int y = 0; y < size; y++){
-                shadowEvents.add(world.tile(x + tx + of, y + ty + of));
-            }
-        }
+        build.block.iterateTaken(build.tile.x, build.tile.y, (wx, wy) -> {
+            Tile t = world.tile(wx, wy);
+            if(t != null) shadowEvents.add(t);
+        });
     }
 
     public void updateShadowTile(Tile tile){

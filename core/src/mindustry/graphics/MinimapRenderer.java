@@ -132,11 +132,11 @@ public class MinimapRenderer{
 
         float sz = baseSize * zoom;
         float dx = (Core.camera.position.x / tilesize);
-        float dy = (Core.camera.position.y / tilesize);
+        float dy = (Core.camera.position.y / Hex.HEX_Y_STEP);
         dx = Mathf.clamp(dx, sz, world.width() - sz);
         dy = Mathf.clamp(dy, sz, world.height() - sz);
 
-        rect.set((dx - sz) * tilesize, (dy - sz) * tilesize, sz * 2 * tilesize, sz * 2 * tilesize);
+        rect.set((dx - sz) * tilesize, (dy - sz) * Hex.HEX_Y_STEP, sz * 2 * tilesize, sz * 2 * Hex.HEX_Y_STEP);
 
         Tmp.m2.set(Draw.trans());
 
@@ -149,7 +149,7 @@ public class MinimapRenderer{
         }else{
             trans.scl(Tmp.v1.set(scaleFactor = w / world.unitWidth(), h / world.unitHeight()));
         }
-        trans.translate(tilesize / 2f, tilesize / 2f);
+        trans.translate(tilesize / 2f, Hex.HEX_Y_STEP / 2f);
         Draw.trans(trans);
 
         scaleFactor = 1f / scaleFactor;
@@ -218,7 +218,7 @@ public class MinimapRenderer{
             Tmp.tr1.set(0f, 1f, 1f, 0f);
 
             float wf = world.width() * tilesize;
-            float hf = world.height() * tilesize;
+            float hf = world.height() * Hex.HEX_Y_STEP;
 
             Draw.color(state.rules.dynamicColor, Float.isNaN(state.rules.dynamicColor.a) ? 0.5f : Math.max(0.5f, state.rules.dynamicColor.a));
             Draw.rect(Tmp.tr1, wf / 2, hf / 2, wf, hf);
@@ -261,17 +261,11 @@ public class MinimapRenderer{
                 pos = Indicator.pos(ind),
                 ix = Point2.x(pos),
                 iy = Point2.y(pos);
-            float time = Indicator.time(ind), offset = 0f;
-
-            //fix multiblock offset - this is suboptimal
-            Building build = world.build(pos);
-            if(build != null){
-                offset = build.block.offset / tilesize;
-            }
+            float time = Indicator.time(ind);
 
             Draw.color(Color.orange, Color.scarlet, Mathf.clamp(time / 70f));
 
-            Lines.square((ix + 0.5f + offset) * tilesize, (iy + 0.5f + offset) * tilesize, rad);
+            Lines.poly(Hex.worldX(ix, iy), Hex.worldY(iy), 6, rad, 30f);
         }
 
         Draw.reset();
@@ -321,7 +315,7 @@ public class MinimapRenderer{
 
         float sz = Mathf.clamp(baseSize * zoom, baseSize, Math.min(world.width(), world.height()));
         float dx = (Core.camera.position.x / tilesize);
-        float dy = (Core.camera.position.y / tilesize);
+        float dy = (Core.camera.position.y / Hex.HEX_Y_STEP);
         dx = Mathf.clamp(dx, sz, world.width() - sz);
         dy = Mathf.clamp(dy, sz, world.height() - sz);
         float invTexWidth = 1f / texture.width;

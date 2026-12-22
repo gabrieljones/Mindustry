@@ -1665,9 +1665,6 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
 
     /** Returns the selection plan that overlaps this position, or null. */
     protected @Nullable BuildPlan getPlan(int x, int y, int size, BuildPlan skip){
-        float offset = ((size + 1) % 2) * tilesize / 2f;
-        r2.setSize(tilesize * size);
-        r2.setCenter(x * tilesize + offset, y * tilesize + offset);
         resultplan = null;
 
         Boolf<BuildPlan> test = plan -> {
@@ -1676,15 +1673,8 @@ public abstract class InputHandler implements InputProcessor, GestureListener{
 
             if(other == null) return false;
 
-            if(!plan.breaking){
-                r1.setSize(plan.block.size * tilesize);
-                r1.setCenter(other.worldx() + plan.block.offset, other.worldy() + plan.block.offset);
-            }else{
-                r1.setSize(other.block().size * tilesize);
-                r1.setCenter(other.worldx() + other.block().offset, other.worldy() + other.block().offset);
-            }
-
-            return r2.overlaps(r1);
+            int otherSize = !plan.breaking ? plan.block.size : other.block().size;
+            return Hex.distance(x, y, other.x, other.y) < size + otherSize - 1;
         };
 
         if(!player.dead()){

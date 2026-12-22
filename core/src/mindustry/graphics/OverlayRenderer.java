@@ -235,7 +235,11 @@ public class OverlayRenderer{
 
         if(ui.hudfrag.blockfrag.hover() instanceof Unit unit && unit.controller() instanceof LogicAI ai && ai.controller != null && ai.controller.isValid() && (state.isEditor() || !ai.controller.block.privileged)){
             var build = ai.controller;
-            Drawf.square(build.x, build.y, build.block.size * tilesize/2f + 2f);
+            Lines.stroke(3f, Pal.gray);
+            Lines.poly(build.x, build.y, 6, Hex.blockRadius(build.block.size) + 2f, Hex.blockOutlineAngle(build.block.size));
+            Lines.stroke(1f, Pal.accent);
+            Lines.poly(build.x, build.y, 6, Hex.blockRadius(build.block.size) + 1f, Hex.blockOutlineAngle(build.block.size));
+            Draw.reset();
             if(!unit.within(build, unit.hitSize * 2f)){
                 Drawf.arrow(unit.x, unit.y, build.x, build.y, unit.hitSize *2f, 4f);
             }
@@ -255,11 +259,13 @@ public class OverlayRenderer{
                 input.canDepositItem(build)){
 
                 boolean invalid = !build.allowDeposit();
+                float rad = Hex.blockRadius(build.block.size);
+                float rot = Hex.blockOutlineAngle(build.block.size);
 
                 Lines.stroke(3f, Pal.gray);
-                Lines.square(build.x, build.y, build.block.size * tilesize / 2f + 3 + Mathf.absin(Time.time, 5f, 1f));
+                Lines.poly(build.x, build.y, 6, rad + 3 + Mathf.absin(Time.time, 5f, 1f), rot);
                 Lines.stroke(1f, invalid ? Pal.remove : Pal.place);
-                Lines.square(build.x, build.y, build.block.size * tilesize / 2f + 2 + Mathf.absin(Time.time, 5f, 1f));
+                Lines.poly(build.x, build.y, 6, rad + 2 + Mathf.absin(Time.time, 5f, 1f), rot);
                 Draw.reset();
 
                 if(invalid){

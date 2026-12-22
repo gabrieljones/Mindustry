@@ -35,8 +35,9 @@ public class HugAI extends AIController{
 
         //raycast for target
         if(target != null && unit.within(target, unit.type.range) && !World.raycast(unit.tileX(), unit.tileY(), target.tileX(), target.tileY(), (x, y) -> {
-            for(Point2 p : Geometry.d4c){
-                if(!unit.canPass(x + p.x, y + p.y)){
+            if(!unit.canPass(x, y)) return true;
+            for(int i = 0; i < 6; i++){
+                if(!unit.canPass(Hex.nearbyX(x, y, i), Hex.nearbyY(y, i))){
                     return true;
                 }
             }

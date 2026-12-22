@@ -18,6 +18,7 @@ public class Hex{
     public static final float SQRT3 = Mathf.sqrt3;
     public static final float SQRT3_2 = Mathf.sqrt3 / 2f;
     public static final float HEX_Y_STEP = Vars.tilesize * SQRT3_2;
+    public static final float HEX_RADIUS = Vars.tilesize / SQRT3;
 
     /** Neighbor offsets for even rows ((y & 1) == 0), CCW from +X. */
     public static final Point2[] neighborsEven = {
@@ -193,6 +194,52 @@ public class Hex{
         return worldToTile(wx, wy, new Point2());
     }
 
+    /** Zero-allocation, thread-safe conversion from world coordinates to odd-r hex tile X. */
+    public static int worldToTileX(float wx, float wy){
+        float fr = wy / HEX_Y_STEP;
+        float fq = (wx / Vars.tilesize) - 0.5f * fr;
+        float fs = -fq - fr;
+
+        int rq = Math.round(fq);
+        int rr = Math.round(fr);
+        int rs = Math.round(fs);
+
+        float dq = Math.abs(rq - fq);
+        float dr = Math.abs(rr - fr);
+        float ds = Math.abs(rs - fs);
+
+        if(dq > dr && dq > ds){
+            rq = -rr - rs;
+        }else if(dr > ds){
+            rr = -rq - rs;
+        }
+
+        return axialToOffsetX(rq, rr);
+    }
+
+    /** Zero-allocation, thread-safe conversion from world coordinates to odd-r hex tile Y. */
+    public static int worldToTileY(float wx, float wy){
+        float fr = wy / HEX_Y_STEP;
+        float fq = (wx / Vars.tilesize) - 0.5f * fr;
+        float fs = -fq - fr;
+
+        int rq = Math.round(fq);
+        int rr = Math.round(fr);
+        int rs = Math.round(fs);
+
+        float dq = Math.abs(rq - fq);
+        float dr = Math.abs(rr - fr);
+        float ds = Math.abs(rs - fs);
+
+        if(dq <= dr || dq <= ds){
+            if(dr > ds){
+                rr = -rq - rs;
+            }
+        }
+
+        return rr;
+    }
+
     /** Returns the hex direction [0..5] if (cx, cy) is an immediate neighbor of (x, y), or -1 otherwise. */
     public static byte relativeTo(int x, int y, int cx, int cy){
         Point2[] neighbors = ((y & 1) == 0) ? neighborsEven : neighborsOdd;
@@ -244,5 +291,15 @@ public class Hex{
         int fq = cq + q;
         int fr = cr + r;
         return out.set(axialToOffsetX(fq, fr), fr);
+    }
+
+    /** Exact circumradius for a regular hexagon enclosing a hex block of the given size. */
+    public static float blockRadius(int size){
+        return size <= 1 ? HEX_RADIUS : (size - 1f / 3f) * Vars.tilesize;
+    }
+
+    /** Outline polygon rotation in degrees (30 = pointy-topped single tile, 0 = flat-topped hex cluster). */
+    public static float blockOutlineAngle(int size){
+        return size <= 1 ? 30f : 0f;
     }
 }

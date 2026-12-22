@@ -487,14 +487,16 @@ public class MobileInput extends InputHandler implements GestureListener{
     protected int schemOriginX(){
         Tmp.v1.setZero();
         selectPlans.each(r -> Tmp.v1.add(r.drawx(), r.drawy()));
-        return World.toTile(Tmp.v1.scl(1f / selectPlans.size).x);
+        Tmp.v1.scl(1f / selectPlans.size);
+        return Hex.worldToTile(Tmp.v1.x, Tmp.v1.y, Tmp.p1).x;
     }
 
     @Override
     protected int schemOriginY(){
         Tmp.v1.setZero();
         selectPlans.each(r -> Tmp.v1.add(r.drawx(), r.drawy()));
-        return World.toTile(Tmp.v1.scl(1f / selectPlans.size).y);
+        Tmp.v1.scl(1f / selectPlans.size);
+        return Hex.worldToTile(Tmp.v1.x, Tmp.v1.y, Tmp.p1).y;
     }
 
     @Override
@@ -510,7 +512,8 @@ public class MobileInput extends InputHandler implements GestureListener{
     @Override
     public void useSchematic(Schematic schem, boolean checkHidden){
         selectPlans.clear();
-        selectPlans.addAll(schematics.toPlans(schem, World.toTile(Core.camera.position.x), World.toTile(Core.camera.position.y), checkHidden));
+        Point2 origin = Hex.worldToTile(Core.camera.position.x, Core.camera.position.y, Tmp.p1);
+        selectPlans.addAll(schematics.toPlans(schem, origin.x, origin.y, checkHidden));
         lastSchematic = schem;
     }
 

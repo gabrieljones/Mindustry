@@ -102,8 +102,8 @@ public class BaseGenerator{
                 if(tile.block().alwaysReplace){
                     boolean any = false;
 
-                    for(Point2 p : Geometry.d4){
-                        Tile o = tiles.get(tile.x + p.x, tile.y + p.y);
+                    for(int dir = 0; dir < 6; dir++){
+                        Tile o = tiles.get(Hex.nearbyX(tile.x, tile.y, dir), Hex.nearbyY(tile.y, dir));
 
                         //do not block payloads
                         if(o != null && (o.block() instanceof PayloadConveyor || o.block() instanceof PayloadBlock)){
@@ -111,12 +111,12 @@ public class BaseGenerator{
                         }
                     }
 
-                    for(Point2 p : Geometry.d8){
-                        if(Angles.angleDist(Angles.angle(p.x, p.y), spawn.angleTo(tile)) > wallAngle){
+                    for(int dir = 0; dir < 6; dir++){
+                        if(Angles.angleDist(Hex.angle(dir), spawn.angleTo(tile)) > wallAngle){
                             continue;
                         }
 
-                        Tile o = tiles.get(tile.x + p.x, tile.y + p.y);
+                        Tile o = tiles.get(Hex.nearbyX(tile.x, tile.y, dir), Hex.nearbyY(tile.y, dir));
                         if(o != null && o.team() == team && !(o.block() instanceof Wall) && !(o.block() instanceof ShockMine)){
                             any = true;
                             break;
@@ -131,19 +131,21 @@ public class BaseGenerator{
 
             //large walls
             pass(curr -> {
-                int walls = 0;
-                for(int cx = 0; cx < 2; cx++){
-                    for(int cy = 0; cy < 2; cy++){
-                        Tile tile = tiles.get(curr.x + cx, curr.y + cy);
-                        if(tile == null || tile.block().size != 1 || (tile.block() != wall && !tile.block().alwaysReplace)) return;
-
-                        if(tile.block() == wall){
-                            walls ++;
-                        }
+                int[] walls = {0};
+                boolean[] valid = {true};
+                wallLarge.iterateTaken(curr.x, curr.y, (wx, wy) -> {
+                    if(!valid[0]) return;
+                    Tile tile = tiles.get(wx, wy);
+                    if(tile == null || tile.block().size != 1 || (tile.block() != wall && !tile.block().alwaysReplace)){
+                        valid[0] = false;
+                        return;
                     }
-                }
+                    if(tile.block() == wall){
+                        walls[0] ++;
+                    }
+                });
 
-                if(walls >= 3){
+                if(valid[0] && walls[0] >= 5){
                     curr.setBlock(wallLarge, team);
                 }
             });
@@ -160,8 +162,8 @@ public class BaseGenerator{
                         t.setBlock(Blocks.air);
                     }
 
-                    for(Point2 p : Geometry.d8){
-                        Tile other = t.nearby(p);
+                    for(int dir = 0; dir < 6; dir++){
+                        Tile other = t.nearby(dir);
                         if(other != null && other.team() == state.rules.waveTeam){
                             other.setBlock(Blocks.air);
                         }

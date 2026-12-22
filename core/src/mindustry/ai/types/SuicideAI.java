@@ -50,8 +50,8 @@ public class SuicideAI extends GroundAI{
 
                 //raycast for target
                 boolean blocked = World.raycast(unit.tileX(), unit.tileY(), target.tileX(), target.tileY(), (x, y) -> {
-                    for(Point2 p : Geometry.d4c){
-                        Tile tile = Vars.world.tile(x + p.x, y + p.y);
+                    for(int i = -1; i < 6; i++){
+                        Tile tile = i == -1 ? Vars.world.tile(x, y) : Vars.world.tile(Hex.nearbyX(x, y, i), Hex.nearbyY(y, i));
                         if(tile != null && tile.build == target) return false;
                         if(tile != null && tile.build != null && tile.build.team != unit.team()){
                             blockedByBlock = true;

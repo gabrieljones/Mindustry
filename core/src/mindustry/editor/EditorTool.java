@@ -253,51 +253,35 @@ public enum EditorTool{
                 }
 
             }else{
-                //perform flood fill
-                int x1;
-
-                //track visited tiles when the filler may leave a tile unchanged
-                if(trackVisited){
-                    Bits visited = new Bits(width * height);
-                    Boolf<Tile> baseTester = tester;
-                    Cons<Tile> baseFiller = filler;
-                    tester = t -> !visited.get(t.array()) && baseTester.get(t);
-                    filler = t -> {
-                        visited.set(t.array());
-                        baseFiller.get(t);
-                    };
-                }
-
+                //perform 6-neighbor hex flood fill
+                Bits visited = new Bits(width * height);
                 stack.clear();
+
+                Tile start = editor.tile(x, y);
+                if(start == null || !tester.get(start)) return;
+                visited.set(start.array());
                 stack.add(Point2.pack(x, y));
 
                 try{
-                    while(stack.size > 0 && stack.size < width*height){
+                    while(stack.size > 0 && stack.size < width * height){
                         int popped = stack.pop();
-                        x = Point2.x(popped);
-                        y = Point2.y(popped);
+                        int cx = Point2.x(popped);
+                        int cy = Point2.y(popped);
+                        Tile current = editor.tile(cx, cy);
+                        if(current == null || !tester.get(current)) continue;
 
-                        x1 = x;
-                        while(x1 >= 0 && tester.get(editor.tile(x1, y))) x1--;
-                        x1++;
-                        boolean spanAbove = false, spanBelow = false;
-                        while(x1 < width && tester.get(editor.tile(x1, y))){
-                            filler.get(editor.tile(x1, y));
+                        filler.get(current);
 
-                            if(!spanAbove && y > 0 && tester.get(editor.tile(x1, y - 1))){
-                                stack.add(Point2.pack(x1, y - 1));
-                                spanAbove = true;
-                            }else if(spanAbove && !tester.get(editor.tile(x1, y - 1))){
-                                spanAbove = false;
+                        for(int dir = 0; dir < 6; dir++){
+                            int nx = Hex.nearbyX(cx, cy, dir);
+                            int ny = Hex.nearbyY(cy, dir);
+                            if(nx >= 0 && ny >= 0 && nx < width && ny < height){
+                                Tile next = editor.tile(nx, ny);
+                                if(next != null && !visited.get(next.array()) && tester.get(next)){
+                                    visited.set(next.array());
+                                    stack.add(Point2.pack(nx, ny));
+                                }
                             }
-
-                            if(!spanBelow && y < height - 1 && tester.get(editor.tile(x1, y + 1))){
-                                stack.add(Point2.pack(x1, y + 1));
-                                spanBelow = true;
-                            }else if(spanBelow && y < height - 1 && !tester.get(editor.tile(x1, y + 1))){
-                                spanBelow = false;
-                            }
-                            x1++;
                         }
                     }
                     stack.clear();

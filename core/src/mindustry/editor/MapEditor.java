@@ -229,21 +229,16 @@ public class MapEditor{
         }
 
         //else, check for overlap
-        int offsetx = -(drawBlock.size - 1) / 2;
-        int offsety = -(drawBlock.size - 1) / 2;
-        for(int dx = 0; dx < drawBlock.size; dx++){
-            for(int dy = 0; dy < drawBlock.size; dy++){
-                int worldx = dx + offsetx + x;
-                int worldy = dy + offsety + y;
-                Tile other = world.tile(worldx, worldy);
-
-                if(other != null && other.block().isMultiblock()){
-                    return true;
-                }
+        boolean[] overlap = {false};
+        drawBlock.iterateTaken(x, y, (worldx, worldy) -> {
+            if(overlap[0]) return;
+            Tile other = world.tile(worldx, worldy);
+            if(other != null && other.block().isMultiblock()){
+                overlap[0] = true;
             }
-        }
+        });
 
-        return false;
+        return overlap[0];
     }
 
     public void addCliffs(){

@@ -58,7 +58,7 @@ public final class FogRenderer{
 
         //draw dynamic fog every frame
         {
-            Draw.proj(0, 0, staticFog.getWidth() * tilesize, staticFog.getHeight() * tilesize);
+            Draw.proj(0, 0, staticFog.getWidth() * tilesize, staticFog.getHeight() * Hex.HEX_Y_STEP);
             dynamicFog.begin(Color.black);
             ScissorStack.push(rect.set(1, 1, staticFog.getWidth() - 2, staticFog.getHeight() - 2));
 
@@ -111,14 +111,28 @@ public final class FogRenderer{
 
         Draw.shader(Shaders.fog);
         Draw.color(state.rules.dynamicColor, Float.isNaN(state.rules.dynamicColor.a) ? 0.5f : Math.max(0.5f, state.rules.dynamicColor.a));
-        Draw.fbo(dynamicFog.getTexture(), world.width(), world.height(), tilesize);
+        drawHexFbo(dynamicFog.getTexture(), world.width(), world.height(), 0f, 0f);
         //TODO ai check?
         if(state.rules.staticFog){
             //TODO why does this require a half-tile offset while dynamic does not
             Draw.color(state.rules.staticColor, 1f);
-            Draw.fbo(staticFog.getTexture(), world.width(), world.height(), tilesize, tilesize/2f);
+            drawHexFbo(staticFog.getTexture(), world.width(), world.height(), tilesize / 2f, Hex.HEX_Y_STEP / 2f);
         }
         Draw.shader();
+    }
+
+    private void drawHexFbo(Texture texture, int worldWidth, int worldHeight, float offsetX, float offsetY){
+        float ww = worldWidth * tilesize, wh = worldHeight * Hex.HEX_Y_STEP;
+        float x = Core.camera.position.x + offsetX, y = Core.camera.position.y + offsetY;
+        float u = (x - Core.camera.width / 2f) / ww,
+            v = (y - Core.camera.height / 2f) / wh,
+            u2 = (x + Core.camera.width / 2f) / ww,
+            v2 = (y + Core.camera.height / 2f) / wh;
+
+        Tmp.tr1.set(texture);
+        Tmp.tr1.set(u, v2, u2, v);
+
+        Draw.rect(Tmp.tr1, Core.camera.position.x, Core.camera.position.y, Core.camera.width, Core.camera.height);
     }
 
     void poly(float x, float y, float rad){

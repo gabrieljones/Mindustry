@@ -146,7 +146,7 @@ public class Damage{
     public static @Nullable Building findAbsorber(Team team, float x1, float y1, float x2, float y2){
         tmpBuilding = null;
 
-        boolean found = World.raycast(World.toTile(x1), World.toTile(y1), World.toTile(x2), World.toTile(y2),
+        boolean found = World.raycast(Hex.worldToTileX(x1, y1), Hex.worldToTileY(x1, y1), Hex.worldToTileX(x2, y2), Hex.worldToTileY(x2, y2),
         (x, y) -> (tmpBuilding = world.build(x, y)) != null && tmpBuilding.team != team && tmpBuilding.block.absorbLasers);
 
         return found ? tmpBuilding : null;
@@ -167,7 +167,7 @@ public class Damage{
 
         furthest = null;
 
-        boolean found = World.raycast(b.tileX(), b.tileY(), World.toTile(b.x + vec.x), World.toTile(b.y + vec.y),
+        boolean found = World.raycast(b.tileX(), b.tileY(), Hex.worldToTileX(b.x + vec.x, b.y + vec.y), Hex.worldToTileY(b.x + vec.x, b.y + vec.y),
         (x, y) -> (furthest = world.tile(x, y)) != null && furthest.team() != b.team && (furthest.build != null && furthest.build.absorbLasers()));
 
         return found && furthest != null ? Math.max(6f, b.dst(furthest.worldx(), furthest.worldy())) : length;
@@ -186,11 +186,11 @@ public class Damage{
         distances.clear();
 
         if(b.type.collidesGround && b.type.collidesTiles){
-            World.raycast(b.tileX(), b.tileY(), World.toTile(b.x + vec.x), World.toTile(b.y + vec.y), (x, y) -> {
+            World.raycast(b.tileX(), b.tileY(), Hex.worldToTileX(b.x + vec.x, b.y + vec.y), Hex.worldToTileY(b.x + vec.x, b.y + vec.y), (x, y) -> {
                 //add distance to list so it can be processed
                 var build = world.build(x, y);
 
-                if(build != null && build.team != b.team && build.collide(b) && b.checkUnderBuild(build, x * tilesize, y * tilesize)){
+                if(build != null && build.team != b.team && build.collide(b) && b.checkUnderBuild(build, Hex.worldX(x, y), Hex.worldY(y))){
                     distances.add(b.dst(build));
 
                     if(laser && build.absorbLasers()){
@@ -264,18 +264,20 @@ public class Damage{
             seg1.set(x, y);
             seg2.set(seg1).add(vec);
             World.raycastEachNoDiagonalWorld(x, y, seg2.x, seg2.y, (cx, cy) -> {
+                float cwx = Hex.worldX(cx, cy), cwy = Hex.worldY(cy);
                 Building tile = world.build(cx, cy);
-                boolean collide = tile != null && tile.collide(hitter) && hitter.checkUnderBuild(tile, cx * tilesize, cy * tilesize)
+                boolean collide = tile != null && tile.collide(hitter) && hitter.checkUnderBuild(tile, cwx, cwy)
                 && ((tile.team != team && tile.collide(hitter)) || hitter.type.testCollision(hitter, tile)) && collidedBlocks.add(tile.pos());
                 if(collide){
-                    collided.add(collidePool.obtain().set(cx * tilesize, cy * tilesize, tile));
+                    collided.add(collidePool.obtain().set(cwx, cwy, tile));
 
-                    for(Point2 p : Geometry.d4){
-                        Tile other = world.tile(p.x + cx, p.y + cy);
+                    for(int dir = 0; dir < 6; dir++){
+                        int ox = Hex.nearbyX(cx, cy, dir), oy = Hex.nearbyY(cy, dir);
+                        Tile other = world.tile(ox, oy);
                         if(other != null && (large || Intersector.intersectSegmentRectangle(seg1, seg2, other.getBounds(Tmp.r1)))){
                             Building build = other.build;
-                            if(build != null && hitter.checkUnderBuild(build, cx * tilesize, cy * tilesize) && collidedBlocks.add(build.pos())){
-                                collided.add(collidePool.obtain().set((p.x + cx * tilesize), (p.y + cy) * tilesize, build));
+                            if(build != null && hitter.checkUnderBuild(build, cwx, cwy) && collidedBlocks.add(build.pos())){
+                                collided.add(collidePool.obtain().set(Hex.worldX(ox, oy), Hex.worldY(oy), build));
                             }
                         }
                     }
@@ -337,7 +339,7 @@ public class Damage{
     public static void collidePoint(Bullet hitter, Team team, Effect effect, float x, float y){
 
         if(hitter.type.collidesGround){
-            Building build = world.build(World.toTile(x), World.toTile(y));
+            Building build = world.buildWorld(x, y);
 
             if(build != null && hitter.damage > 0){
                 float health = build.health;
@@ -547,7 +549,7 @@ public class Damage{
 
         if(ground){
             if(!complete){
-                tileDamage(team, World.toTile(x), World.toTile(y), radius / tilesize, damage * (source == null ? 1f : source.type.buildingDamageMultiplier), source);
+                tileDamage(team, Hex.worldToTileX(x, y), Hex.worldToTileY(x, y), radius / tilesize, damage * (source == null ? 1f : source.type.buildingDamageMultiplier), source);
             }else{
                 completeDamage(team, x, y, radius, damage * (source == null ? 1f : source.type.buildingDamageMultiplier));
             }

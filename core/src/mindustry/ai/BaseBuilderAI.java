@@ -102,14 +102,17 @@ public class BaseBuilderAI{
                         int minCost = Integer.MAX_VALUE;
                         int cx = calcTile.x, cy = calcTile.y;
                         boolean foundAny = false;
-                        for(Point2 p : Geometry.d4){
-                            int nx = cx + p.x, ny = cy + p.y, packed = world.packArray(nx, ny);
+                        for(int dir = 0; dir < 6; dir++){
+                            int nx = Hex.nearbyX(cx, cy, dir), ny = Hex.nearbyY(cy, dir);
 
                             Tile other = world.tile(nx, ny);
-                            if(other != null && weights[packed] < minCost && weights[packed] != -1){
-                                minCost = weights[packed];
-                                calcTile = other;
-                                foundAny = true;
+                            if(other != null){
+                                int packed = other.array();
+                                if(weights[packed] < minCost && weights[packed] != -1){
+                                    minCost = weights[packed];
+                                    calcTile = other;
+                                    foundAny = true;
+                                }
                             }
                         }
 
@@ -120,8 +123,8 @@ public class BaseBuilderAI{
                         }
 
                         calcPath.add(calcTile.pos());
-                        for(Point2 p : Geometry.d8){
-                            calcPath.add(Point2.pack(p.x + calcTile.x, p.y + calcTile.y));
+                        for(int dir = 0; dir < 6; dir++){
+                            calcPath.add(Point2.pack(Hex.nearbyX(calcTile.x, calcTile.y, dir), Hex.nearbyY(calcTile.y, dir)));
                         }
 
                         //found the end.

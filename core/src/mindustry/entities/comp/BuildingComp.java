@@ -2217,19 +2217,16 @@ abstract class BuildingComp implements Posc, Teamc, Healthc, Buildingc, Timerc, 
     public boolean inFogTo(Team viewer){
         if(team == viewer || !state.rules.fog) return false;
 
-        int size = block.size, of = block.sizeOffset, tx = tile.x, ty = tile.y;
-
         if(!isDiscovered(viewer)) return true;
 
-        for(int x = 0; x < size; x++){
-            for(int y = 0; y < size; y++){
-                if(fogControl.isVisibleTile(viewer, tx + x + of, ty + y + of)){
-                    return false;
-                }
+        boolean[] visible = {false};
+        block.iterateTaken(tile.x, tile.y, (wx, wy) -> {
+            if(!visible[0] && fogControl.isVisibleTile(viewer, wx, wy)){
+                visible[0] = true;
             }
-        }
+        });
 
-        return true;
+        return !visible[0];
     }
 
     @Override

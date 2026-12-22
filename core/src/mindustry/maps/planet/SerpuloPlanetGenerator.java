@@ -577,8 +577,8 @@ public class SerpuloPlanetGenerator extends PlanetGenerator{
                 }else{
                     ore = Blocks.air;
                     boolean all = true;
-                    for(Point2 p : Geometry.d4){
-                        Tile other = tiles.get(x + p.x, y + p.y);
+                    for(int dir = 0; dir < 6; dir++){
+                        Tile other = tiles.get(Hex.nearbyX(x, y, dir), Hex.nearbyY(y, dir));
                         if(other == null || (other.floor() != Blocks.hotrock && other.floor() != Blocks.magmarock)){
                             all = false;
                         }
@@ -602,8 +602,8 @@ public class SerpuloPlanetGenerator extends PlanetGenerator{
                 //random spore trees
                 boolean any = false;
                 boolean all = true;
-                for(Point2 p : Geometry.d4){
-                    Tile other = tiles.get(x + p.x, y + p.y);
+                for(int dir = 0; dir < 6; dir++){
+                    Tile other = tiles.get(Hex.nearbyX(x, y, dir), Hex.nearbyY(y, dir));
                     if(other != null && other.block() == Blocks.air){
                         any = true;
                     }else{
@@ -617,8 +617,8 @@ public class SerpuloPlanetGenerator extends PlanetGenerator{
 
             //random stuff
             dec: {
-                for(int i = 0; i < 4; i++){
-                    Tile near = tiles.get(x + Geometry.d4[i].x, y + Geometry.d4[i].y);
+                for(int dir = 0; dir < 6; dir++){
+                    Tile near = tiles.get(Hex.nearbyX(x, y, dir), Hex.nearbyY(y, dir));
                     if(near != null && near.block() != Blocks.air){
                         break dec;
                     }

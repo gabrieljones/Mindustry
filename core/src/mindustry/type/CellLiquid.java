@@ -40,8 +40,8 @@ public class CellLiquid extends Liquid{
             float scaling = Mathf.pow(Mathf.clamp(puddle.amount / maxLiquid), 2f);
             boolean reacted = false;
 
-            for(var point : Geometry.d4c){
-                Tile tile = puddle.tile.nearby(point);
+            for(int i = -1; i < 6; i++){
+                Tile tile = i == -1 ? puddle.tile : puddle.tile.nearby(i);
                 if(tile != null && tile.build != null && tile.build.liquids != null && tile.build.liquids.get(spreadTarget) > 0.0001f){
                     float amount = Math.min(tile.build.liquids.get(spreadTarget), maxSpread * Time.delta * scaling);
                     tile.build.liquids.remove(spreadTarget, amount * removeScaling);
@@ -54,9 +54,9 @@ public class CellLiquid extends Liquid{
             if(spreadDamage > 0 && puddle.tile.build != null && puddle.tile.build.liquids != null && puddle.tile.build.liquids.get(spreadTarget) > 0.0001f){
                 reacted = true;
 
-                //spread in 4 adjacent directions around thing it is on
-                float amountSpread = Math.min(puddle.tile.build.liquids.get(spreadTarget) * spreadConversion, maxSpread * Time.delta) / 2f;
-                for(var dir : Geometry.d4){
+                //spread in 6 adjacent hex directions around thing it is on
+                float amountSpread = Math.min(puddle.tile.build.liquids.get(spreadTarget) * spreadConversion, maxSpread * Time.delta) / 3f;
+                for(int dir = 0; dir < 6; dir++){
                     Tile other = puddle.tile.nearby(dir);
                     if(other != null){
                         Puddles.deposit(puddle.tile, other, puddle.liquid, amountSpread);
@@ -67,8 +67,8 @@ public class CellLiquid extends Liquid{
             }
 
             //spread to nearby puddles
-            for(var point : Geometry.d4){
-                Tile tile = puddle.tile.nearby(point);
+            for(int dir = 0; dir < 6; dir++){
+                Tile tile = puddle.tile.nearby(dir);
                 if(tile != null){
                     var other = Puddles.get(tile);
                     if(other != null && other.liquid == spreadTarget){

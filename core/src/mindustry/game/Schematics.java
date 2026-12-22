@@ -708,7 +708,7 @@ public class Schematics implements Loadable{
     //endregion
     //region misc utility
 
-    /** @return a temporary schematic representing the input rotated 90 degrees counterclockwise N times. */
+    /** @return a temporary schematic representing the input rotated 60 degrees counterclockwise N times. */
     public static Schematic rotate(Schematic input, int times){
         if(times == 0) return input;
 
@@ -731,40 +731,23 @@ public class Schematics implements Loadable{
         }
 
         int ox = schem.width/2, oy = schem.height/2;
+        Point2 tmpRot = new Point2();
+        Point2 tmpCfg = new Point2();
 
         schem.tiles.each(req -> {
-            req.config = BuildPlan.pointConfig(req.block, req.config, p -> {
-                int cx = p.x, cy = p.y;
-                int lx = cx;
+            int oldX = req.x, oldY = req.y;
+            Hex.rotateAround(oldX, oldY, ox, oy, direction, tmpRot);
+            int newX = tmpRot.x, newY = tmpRot.y;
 
-                if(direction >= 0){
-                    cx = -cy;
-                    cy = lx;
-                }else{
-                    cx = cy;
-                    cy = -lx;
-                }
-                p.set(cx, cy);
+            req.config = BuildPlan.pointConfig(req.block, req.config, p -> {
+                Hex.rotateAround(oldX + p.x, oldY + p.y, ox, oy, direction, tmpCfg);
+                p.set(tmpCfg.x - newX, tmpCfg.y - newY);
             });
 
-            //rotate actual plan, centered on its multiblock position
-            float wx = (req.x - ox) * tilesize + req.block.offset, wy = (req.y - oy) * tilesize + req.block.offset;
-            float x = wx;
-            if(direction >= 0){
-                wx = -wy;
-                wy = x;
-            }else{
-                wx = wy;
-                wy = -x;
-            }
-            req.x = (short)(World.toTile(wx - req.block.offset) + ox);
-            req.y = (short)(World.toTile(wy - req.block.offset) + oy);
-            req.rotation = (byte)Mathf.mod(req.rotation + direction, 4);
+            req.x = (short)newX;
+            req.y = (short)newY;
+            req.rotation = (byte)Hex.modDir(req.rotation + direction);
         });
-
-        //assign flipped values, since it's rotated
-        schem.width = input.height;
-        schem.height = input.width;
 
         return schem;
     }

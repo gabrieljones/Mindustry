@@ -33,11 +33,11 @@ abstract class PosComp implements Position{
     }
 
     int tileX(){
-        return World.toTile(x);
+        return Hex.worldToTileX(x, y);
     }
 
     int tileY(){
-        return World.toTile(y);
+        return Hex.worldToTileY(x, y);
     }
 
     /** Returns air if this unit is on a non-air top block. */

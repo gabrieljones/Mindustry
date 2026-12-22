@@ -184,7 +184,7 @@ abstract class BulletComp implements Timedc, Damagec, Hitboxc, Teamc, Posc, Draw
                 vel.setAngle(this.rotation);
             }
         }else if(type.collidesTiles && type.collides && type.collidesGround){
-            tileRaycast(World.toTile(lastX), World.toTile(lastY), tileX(), tileY());
+            tileRaycast(Hex.worldToTileX(lastX, lastY), Hex.worldToTileY(lastX, lastY), tileX(), tileY());
         }
 
         if(type.removeAfterPierce && type.pierceCap != -1 && collided.size >= type.pierceCap){

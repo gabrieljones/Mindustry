@@ -341,8 +341,8 @@ public abstract class BasicGenerator implements WorldGenerator{
     }
 
     public boolean nearWall(int x, int y){
-        for(Point2 p : Geometry.d8){
-            Tile other = tiles.get(x + p.x, y + p.y);
+        for(int dir = 0; dir < 6; dir++){
+            Tile other = tiles.get(Hex.nearbyX(x, y, dir), Hex.nearbyY(y, dir));
             if(other != null && other.block() != Blocks.air){
                 return true;
             }
@@ -351,8 +351,8 @@ public abstract class BasicGenerator implements WorldGenerator{
     }
 
     public boolean nearAir(int x, int y){
-        for(Point2 p : Geometry.d4){
-            Tile other = tiles.get(x + p.x, y + p.y);
+        for(int dir = 0; dir < 6; dir++){
+            Tile other = tiles.get(Hex.nearbyX(x, y, dir), Hex.nearbyY(y, dir));
             if(other != null && other.block() == Blocks.air){
                 return true;
             }
@@ -391,8 +391,8 @@ public abstract class BasicGenerator implements WorldGenerator{
 
     public void decoration(float chance){
         pass((x, y) -> {
-            for(int i = 0; i < 4; i++){
-                Tile near = world.tile(x + Geometry.d4[i].x, y + Geometry.d4[i].y);
+            for(int dir = 0; dir < 6; dir++){
+                Tile near = world.tile(Hex.nearbyX(x, y, dir), Hex.nearbyY(y, dir));
                 if(near != null && near.block() != Blocks.air){
                     return;
                 }
@@ -451,8 +451,8 @@ public abstract class BasicGenerator implements WorldGenerator{
     public void trimDark(){
         for(Tile tile : tiles){
             boolean any = world.getDarkness(tile.x, tile.y) > 0;
-            for(int i = 0; i < 4 && !any; i++){
-                any = world.getDarkness(tile.x + Geometry.d4[i].x, tile.y + Geometry.d4[i].y) > 0;
+            for(int dir = 0; dir < 6 && !any; dir++){
+                any = world.getDarkness(Hex.nearbyX(tile.x, tile.y, dir), Hex.nearbyY(tile.y, dir)) > 0;
             }
 
             if(any){
@@ -470,8 +470,8 @@ public abstract class BasicGenerator implements WorldGenerator{
             int i = arr.pop();
             int x = Point2.x(i), y = Point2.y(i);
             used.set(x, y);
-            for(Point2 point : Geometry.d4){
-                int newx = x + point.x, newy = y + point.y;
+            for(int dir = 0; dir < 6; dir++){
+                int newx = Hex.nearbyX(x, y, dir), newy = Hex.nearbyY(y, dir);
                 if(tiles.in(newx, newy)){
                     Tile child = tiles.getn(newx, newy);
                     if(child.block() == Blocks.air && !used.get(child.x, child.y)){

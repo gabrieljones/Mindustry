@@ -336,14 +336,13 @@ public class Drawf{
     }
 
     public static void selected(int x, int y, Block block, Color color){
-        Draw.color(color);
-        for(int i = 0; i < 4; i++){
-            Point2 p = Geometry.d8edge[i];
-            float offset = -Math.max(block.size - 1, 0) / 2f * tilesize;
-            Draw.rect("block-select",
-            x*tilesize + block.offset + offset * p.x,
-            y*tilesize + block.offset + offset * p.y, i * 90);
-        }
+        float wx = Hex.worldX(x, y) + block.offset, wy = Hex.worldY(y) + block.offset;
+        float rad = Hex.blockRadius(block.size);
+        float rot = Hex.blockOutlineAngle(block.size);
+        Lines.stroke(3f, Pal.gray);
+        Lines.poly(wx, wy, 6, rad + 1f, rot);
+        Lines.stroke(1f, color);
+        Lines.poly(wx, wy, 6, rad, rot);
         Draw.reset();
     }
 

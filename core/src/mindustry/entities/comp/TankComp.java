@@ -58,11 +58,14 @@ abstract class TankComp implements Posc, Hitboxc, Unitc, ElevationMovec{
         boolean anyNonDeep = false;
 
         if(type.crushFragile && !disarmed){
-            for(int i = 0; i < 8; i++){
-                Point2 offset = Geometry.d8[i];
-                var other = Vars.world.buildWorld(x + offset.x * tilesize, y + offset.y * tilesize);
-                if(other != null && other.team != team && other.block.crushFragile){
-                    other.damage(team, 999999999f);
+            Tile on = tileOn();
+            if(on != null){
+                for(int i = -1; i < 6; i++){
+                    Tile otherTile = i == -1 ? on : on.nearby(i);
+                    var other = otherTile == null ? null : otherTile.build;
+                    if(other != null && other.team != team && other.block.crushFragile){
+                        other.damage(team, 999999999f);
+                    }
                 }
             }
         }

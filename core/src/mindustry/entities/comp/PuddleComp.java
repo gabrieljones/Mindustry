@@ -63,10 +63,10 @@ abstract class PuddleComp implements Posc, Puddlec, Drawc, Syncc{
         accepting = 0f;
 
         if(amount >= maxLiquid / 1.5f){
-            float deposited = Math.min((amount - maxLiquid / 1.5f) / 4f, 0.3f * Time.delta);
+            float deposited = Math.min((amount - maxLiquid / 1.5f) / 6f, 0.3f * Time.delta);
             int targets = 0;
-            for(Point2 point : Geometry.d4){
-                Tile other = world.tile(tile.x + point.x, tile.y + point.y);
+            for(int dir = 0; dir < 6; dir++){
+                Tile other = tile.nearby(dir);
                 if(other != null && (other.block() == Blocks.air || liquid.moveThroughBlocks)){
                     targets ++;
                     Puddles.deposit(other, tile, liquid, deposited, false);
