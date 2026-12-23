@@ -680,12 +680,13 @@ public class SerpuloPlanetGenerator extends PlanetGenerator{
                     if(other.floor().hasSurface()){
                         other.setOverlay(Blocks.oreScrap);
                         for(int j = 1; j <= 2; j++){
-                            for(Point2 p : Geometry.d8){
-                                Tile t = tiles.get(cx + p.x*j, cy + p.y*j);
-                                if(t != null && t.floor().hasSurface() && rand.chance(j == 1 ? 0.4 : 0.2)){
+                            float chance = j == 1 ? 0.4f : 0.2f;
+                            Hex.getRing(cx, cy, j, (tx, ty) -> {
+                                Tile t = tiles.get(tx, ty);
+                                if(t != null && t.floor().hasSurface() && rand.chance(chance)){
                                     t.setOverlay(Blocks.oreScrap);
                                 }
-                            }
+                            });
                         }
                     }
                 })){

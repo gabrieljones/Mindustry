@@ -591,7 +591,7 @@ public class Pathfinder implements Runnable{
 
         @Override
         public void getPositions(IntSeq out){
-            out.add(world.packArray(World.toTile(position.getX()), World.toTile(position.getY())));
+            out.add(world.packArray(Hex.worldToTileX(position.getX(), position.getY()), Hex.worldToTileY(position.getX(), position.getY())));
         }
     }
 

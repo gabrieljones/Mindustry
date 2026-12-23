@@ -35,7 +35,7 @@ public class EditorRenderer implements Disposable{
         this.width = width;
         this.height = height;
         packWidth = width * tilesize + packPad * 2;
-        packHeight = height * tilesize + packPad * 2;
+        packHeight = height * Hex.HEX_Y_STEP + packPad * 2;
 
         //clear darkness
         for(int x = 0; x < width; x++){
@@ -92,10 +92,10 @@ public class EditorRenderer implements Disposable{
         Draw.trans().idt();
 
         Tmp.v3.set(Core.camera.position);
-        Core.camera.position.set(world.width()/2f * tilesize, world.height()/2f * tilesize);
+        Core.camera.position.set(world.width() / 2f * tilesize, world.height() / 2f * Hex.HEX_Y_STEP);
         Core.camera.width = 999999f;
         Core.camera.height = 999999f;
-        Core.camera.mat.set(Draw.proj()).mul(Tmp.m3.setToTranslation(tx, ty).scale(tw / (width * tilesize), th / (height * tilesize)).translate(4f, 4f));
+        Core.camera.mat.set(Draw.proj()).mul(Tmp.m3.setToTranslation(tx, ty).scale(tw / (width * tilesize), th / (height * Hex.HEX_Y_STEP)).translate(tilesize / 2f, Hex.HEX_Y_STEP / 2f));
         if(editor.showFloor){
             renderer.blocks.floor.drawFloor(doUpdate, !editor.showTerrain);
         }
@@ -112,7 +112,7 @@ public class EditorRenderer implements Disposable{
         Draw.proj(Core.camera.mat);
 
         Draw.shader(Shaders.darkness);
-        Draw.rect(Draw.wrap(renderer.blocks.getShadowBuffer().getTexture()), world.width() * tilesize/2f - tilesize/2f, world.height() * tilesize/2f - tilesize/2f, world.width() * tilesize, -world.height() * tilesize);
+        Draw.rect(Draw.wrap(renderer.blocks.getShadowBuffer().getTexture()), world.width() * tilesize / 2f - tilesize / 2f, world.height() * Hex.HEX_Y_STEP / 2f - Hex.HEX_Y_STEP / 2f, world.width() * tilesize, -world.height() * Hex.HEX_Y_STEP);
         Draw.shader();
 
         Draw.proj(Tmp.m2);
@@ -152,10 +152,12 @@ public class EditorRenderer implements Disposable{
 
     void updateStatic(int x, int y){
         renderer.blocks.floor.recacheTile(x, y);
-        if(x > 0) renderer.blocks.floor.recacheTile(x - 1, y);
-        if(y > 0) renderer.blocks.floor.recacheTile(x, y - 1);
-        if(x < world.width() - 1) renderer.blocks.floor.recacheTile(x + 1, y);
-        if(y < world.height() - 1) renderer.blocks.floor.recacheTile(x, y + 1);
+        for(int dir = 0; dir < 6; dir++){
+            int nx = Hex.nearbyX(x, y, dir), ny = Hex.nearbyY(y, dir);
+            if(nx >= 0 && ny >= 0 && nx < world.width() && ny < world.height()){
+                renderer.blocks.floor.recacheTile(nx, ny);
+            }
+        }
     }
 
     void updateBlock(Tile tile){
@@ -223,10 +225,11 @@ public class EditorRenderer implements Disposable{
             TextureRegion region = block.fullIcon;
 
             float width = region.width * region.scl(), height = region.height * region.scl();
+            float wx = Hex.worldX(x, y) + block.offset, wy = Hex.worldY(y) + block.offset;
 
             cache.draw(block.fullIcon,
-            x * tilesize + block.offset - width / 2f,
-            y * tilesize + block.offset - height / 2f,
+            wx - width / 2f,
+            wy - height / 2f,
             width/2f, height/2f,
             width, height,
             tile.build == null || !block.rotate || !block.rotateDrawEditor ? 0 : tile.build.rotdeg(),
@@ -234,8 +237,8 @@ public class EditorRenderer implements Disposable{
 
             if(tile.build != null){
                 cache.draw(teamRegion,
-                x * tilesize + block.offset - width / 2f,
-                y * tilesize + block.offset - height / 2f,
+                wx - width / 2f,
+                wy - height / 2f,
                 0f, 0f,
                 teamRegion.width * teamRegion.scl(), teamRegion.height * teamRegion.scl(),
                 0f,

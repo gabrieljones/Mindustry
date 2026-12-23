@@ -750,6 +750,33 @@ public class ApplicationTests{
     }
 
     @Test
+    void hexSchematicRotateAndAutotilerMultiblock(){
+        Seq<Schematic.Stile> tiles = Seq.with(
+            new Schematic.Stile(Blocks.conveyor, 2, 3, null, (byte)1),
+            new Schematic.Stile(Blocks.itemBridge, 4, 3, new Point2(2, 0), (byte)0)
+        );
+        Schematic schem = new Schematic(tiles, new StringMap(), 7, 7);
+        Schematic rotated = Schematics.rotate(schem, 6);
+
+        assertEquals(2, rotated.tiles.size);
+        assertEquals(2, rotated.tiles.get(0).x);
+        assertEquals(3, rotated.tiles.get(0).y);
+        assertEquals(1, rotated.tiles.get(0).rotation);
+        assertEquals(4, rotated.tiles.get(1).x);
+        assertEquals(3, rotated.tiles.get(1).y);
+        assertEquals(0, rotated.tiles.get(1).rotation);
+        assertEquals(new Point2(2, 0), rotated.tiles.get(1).config);
+
+        createCoreMap();
+        world.tile(10, 10).setBlock(Blocks.vault, Team.sharded);
+        Tile convTile = world.tile(7, 10);
+        convTile.setBlock(Blocks.armoredConveyor, Team.sharded, 0);
+        mindustry.world.blocks.Autotiler autotiler = (mindustry.world.blocks.Autotiler)Blocks.armoredConveyor;
+        assertTrue(autotiler.lookingAtEither(convTile, 0, 10, 10, 0, Blocks.vault));
+        assertTrue(autotiler.blendsArmored(convTile, 0, 10, 10, 0, Blocks.vault));
+    }
+
+    @Test
     void buildingOverlap(){
         initBuilding();
 

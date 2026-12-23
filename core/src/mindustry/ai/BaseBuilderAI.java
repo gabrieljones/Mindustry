@@ -160,7 +160,7 @@ public class BaseBuilderAI{
                 if(pos == null) return;
 
                 Tmp.v1.rnd(Mathf.random(range));
-                int wx = (int)(World.toTile(pos.getX()) + Tmp.v1.x), wy = (int)(World.toTile(pos.getY()) + Tmp.v1.y);
+                int wx = (int)(Hex.worldToTileX(pos.getX(), pos.getY()) + Tmp.v1.x), wy = (int)(Hex.worldToTileY(pos.getX(), pos.getY()) + Tmp.v1.y);
                 Tile tile = world.tiles.getc(wx, wy);
 
                 //try not to block the spawn point

@@ -14,6 +14,7 @@ import arc.util.*;
 import mindustry.graphics.*;
 import mindustry.input.*;
 import mindustry.ui.*;
+import mindustry.world.*;
 
 import static mindustry.Vars.*;
 
@@ -205,28 +206,23 @@ public class MapView extends Element implements GestureListener{
     }
 
     public Point2 project(float x, float y){
-        float ratio = 1f / ((float)editor.width() / editor.height());
+        float ratio = (editor.height() * Hex.HEX_Y_STEP) / (editor.width() * tilesize);
         float size = Math.min(width, height);
         float sclwidth = size * zoom;
         float sclheight = size * zoom * ratio;
-        x = (x - getWidth() / 2 + sclwidth / 2 - offsetx * zoom) / sclwidth * editor.width();
-        y = (y - getHeight() / 2 + sclheight / 2 - offsety * zoom) / sclheight * editor.height();
-
-        if(editor.drawBlock.size % 2 == 0 && tool != EditorTool.eraser){
-            return Tmp.p1.set((int)(x - 0.5f), (int)(y - 0.5f));
-        }else{
-            return Tmp.p1.set((int)x, (int)y);
-        }
+        float wx = (x - getWidth() / 2f + sclwidth / 2f - offsetx * zoom) / sclwidth * (editor.width() * tilesize) - tilesize / 2f;
+        float wy = (y - getHeight() / 2f + sclheight / 2f - offsety * zoom) / sclheight * (editor.height() * Hex.HEX_Y_STEP) - Hex.HEX_Y_STEP / 2f;
+        return Hex.worldToTile(wx, wy, Tmp.p1);
     }
 
     private Vec2 unproject(int x, int y){
-        float ratio = 1f / ((float)editor.width() / editor.height());
+        float ratio = (editor.height() * Hex.HEX_Y_STEP) / (editor.width() * tilesize);
         float size = Math.min(width, height);
         float sclwidth = size * zoom;
         float sclheight = size * zoom * ratio;
-        float px = ((float)x / editor.width()) * sclwidth + offsetx * zoom - sclwidth / 2 + getWidth() / 2;
-        float py = ((float)(y) / editor.height()) * sclheight
-        + offsety * zoom - sclheight / 2 + getHeight() / 2;
+        float px = ((Hex.worldX(x, y) + tilesize / 2f) / (editor.width() * tilesize)) * sclwidth + offsetx * zoom - sclwidth / 2f + getWidth() / 2f;
+        float py = ((Hex.worldY(y) + Hex.HEX_Y_STEP / 2f) / (editor.height() * Hex.HEX_Y_STEP)) * sclheight
+        + offsety * zoom - sclheight / 2f + getHeight() / 2f;
         return vec.set(px, py);
     }
 
@@ -235,7 +231,7 @@ public class MapView extends Element implements GestureListener{
         //can cause NaN
         if(editor.width() == 0 || editor.height() == 0) return;
 
-        float ratio = 1f / ((float)editor.width() / editor.height());
+        float ratio = (editor.height() * Hex.HEX_Y_STEP) / (editor.width() * tilesize);
         float size = Math.min(width, height);
         float sclwidth = size * zoom;
         float sclheight = size * zoom * ratio;
@@ -293,8 +289,8 @@ public class MapView extends Element implements GestureListener{
                 float sx = v1.x, sy = v1.y;
                 Vec2 v2 = unproject(lastx, lasty).add(x, y);
 
-                Lines.poly(brushPolygons[index], sx, sy, scaling);
-                Lines.poly(brushPolygons[index], v2.x, v2.y, scaling);
+                Lines.poly(brushPolygons[index], sx - scaling / 2f, sy - scaling / 2f, scaling);
+                Lines.poly(brushPolygons[index], v2.x - scaling / 2f, v2.y - scaling / 2f, scaling);
             }
 
             if((tool.edit || (tool == EditorTool.line && !drawing)) && (!mobile || drawing)){
@@ -303,20 +299,18 @@ public class MapView extends Element implements GestureListener{
 
                 //pencil square outline
                 if(tool == EditorTool.pencil && tool.mode == 1){
-                    Lines.square(v.x + scaling/2f, v.y + scaling/2f, scaling * ((editor.brushSize == 1.5f ? 1f : editor.brushSize) + 0.5f));
+                    Lines.square(v.x, v.y, scaling * ((editor.brushSize == 1.5f ? 1f : editor.brushSize) + 0.5f));
+                }else if(editor.brushSize <= 1f){
+                    Lines.poly(v.x, v.y, 6, Hex.HEX_RADIUS * (scaling / tilesize), 30f);
                 }else{
-                    Lines.poly(brushPolygons[index], v.x, v.y, scaling);
+                    Lines.poly(brushPolygons[index], v.x - scaling / 2f, v.y - scaling / 2f, scaling);
                 }
             }
         }else{
             if((tool.edit || tool == EditorTool.line) && (!mobile || drawing)){
                 Point2 p = project(mousex, mousey);
                 Vec2 v = unproject(p.x, p.y).add(x, y);
-                float offset = (editor.drawBlock.size % 2 == 0 ? scaling / 2f : 0f);
-                Lines.square(
-                v.x + scaling / 2f + offset,
-                v.y + scaling / 2f + offset,
-                scaling * editor.drawBlock.size / 2f);
+                Lines.poly(v.x, v.y, 6, Hex.blockRadius(editor.drawBlock.size) * (scaling / tilesize), Hex.blockOutlineAngle(editor.drawBlock.size));
             }
         }
 

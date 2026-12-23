@@ -446,8 +446,8 @@ public class LExecutor{
                     }
                     case build -> {
                         if((state.rules.logicUnitBuild || exec.privileged) && unit.canBuild() && p3.obj() instanceof Block block && block.canBeBuilt() && (block.unlockedNow() || unit.team.isAI())){
-                            int x = World.toTile(x1 - block.offset/tilesize), y = World.toTile(y1 - block.offset/tilesize);
-                            int rot = Mathf.mod(p4.numi(), 4);
+                            int x = Hex.worldToTileX(x1, y1), y = Hex.worldToTileY(x1, y1);
+                            int rot = Hex.modDir(p4.numi());
 
                             //reset state of last request when necessary
                             if(ai.plan.x != x || ai.plan.y != y || ai.plan.block != block || unit.plans.isEmpty()){
@@ -471,15 +471,16 @@ public class LExecutor{
                     }
                     case deconstruct -> {
                         if((state.rules.logicUnitDeconstruct || exec.privileged) && unit.canBuild()){
+                            int bx = Hex.worldToTileX(x1, y1), by = Hex.worldToTileY(x1, y1);
                             //reset state of last request when necessary
-                            if(ai.plan.x != World.toTile(x1) || ai.plan.y != World.toTile(y1) || !ai.plan.breaking || unit.plans.isEmpty()){
+                            if(ai.plan.x != bx || ai.plan.y != by || !ai.plan.breaking || unit.plans.isEmpty()){
                                 ai.plan.progress = 0;
                                 ai.plan.initialized = false;
                                 ai.plan.stuck = false;
                             }
 
-                            ai.plan.x = World.toTile(x1);
-                            ai.plan.y = World.toTile(y1);
+                            ai.plan.x = bx;
+                            ai.plan.y = by;
                             ai.plan.breaking = true;
 
                             unit.clearBuilding();
@@ -523,7 +524,7 @@ public class LExecutor{
                         }else{
                             Building build = p1.building();
                             int dropped = Math.min(unit.stack.amount, p2.numi());
-                            if(build != null && build.team == unit.team && build.isValid() && build.allowDeposit() && dropped > 0 && unit.within(build, logicItemTransferRange + build.block.size * tilesize/2f)){
+                            if(build != null && build.team == unit.team && build.isValid() && build.allowDeposit() && dropped > 0 && unit.within(build, logicItemTransferRange + Hex.blockRadius(build.block.size))){
                                 int accepted = build.acceptStack(unit.item(), dropped, unit);
                                 if(accepted > 0){
                                     Call.transferItemTo(unit, unit.item(), accepted, unit.x, unit.y, build);
@@ -539,7 +540,7 @@ public class LExecutor{
                         int amount = p3.numi();
 
                         if(build != null && build.team == unit.team && build.isValid() && build.items != null &&
-                            p2.obj() instanceof Item item && unit.within(build, logicItemTransferRange + build.block.size * tilesize/2f)){
+                            p2.obj() instanceof Item item && unit.within(build, logicItemTransferRange + Hex.blockRadius(build.block.size))){
                             int taken = Math.min(build.items.get(item), Math.min(amount, unit.maxAccepted(item)));
 
                             if(taken > 0){

@@ -90,12 +90,13 @@ public class LiquidTurret extends Turret{
         @Override
         protected void findTarget(){
             if(extinguish && liquids.current().canExtinguish()){
-                int tx = World.toTile(x), ty = World.toTile(y);
+                int tx = tile.x, ty = tile.y;
                 Fire result = null;
                 float mindst = 0f;
-                int tr = (int)(range / tilesize);
-                for(int x = -tr; x <= tr; x++){
-                    for(int y = -tr; y <= tr; y++){
+                int trx = (int)(range / tilesize) + 1;
+                int tryRad = (int)(range / Hex.HEX_Y_STEP) + 1;
+                for(int x = -trx; x <= trx; x++){
+                    for(int y = -tryRad; y <= tryRad; y++){
                         Tile other = world.tile(x + tx, y + ty);
                         var fire = Fires.get(x + tx, y + ty);
                         float dst = fire == null ? 0 : dst2(fire);

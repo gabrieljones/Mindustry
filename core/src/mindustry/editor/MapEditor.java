@@ -329,8 +329,8 @@ public class MapEditor{
                     tile.y = (short)y;
 
                     if(tile.build != null && tile.isCenter()){
-                        tile.build.x = x * tilesize + tile.block().offset;
-                        tile.build.y = y * tilesize + tile.block().offset;
+                        tile.build.x = Hex.worldX(x, y) + tile.block().offset;
+                        tile.build.y = Hex.worldY(y) + tile.block().offset;
 
                         //shift links to account for map resize
                         if(config != null){

@@ -66,8 +66,8 @@ public class TantrosPlanetGenerator extends PlanetGenerator{
     protected void generate(){
         pass((x, y) -> {
             float max = 0;
-            for(Point2 p : Geometry.d8){
-                max = Math.max(max, world.getDarkness(x + p.x, y + p.y));
+            for(int dir = 0; dir < 6; dir++){
+                max = Math.max(max, world.getDarkness(Hex.nearbyX(x, y, dir), Hex.nearbyY(y, dir)));
             }
             if(max > 0){
                 block = floor.asFloor().wall;

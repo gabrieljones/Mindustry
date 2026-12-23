@@ -355,12 +355,12 @@ public class CommandAI extends AIController{
                 }
 
                 //rare case where unit must be perfectly aligned (happens with 1-tile gaps)
-                alwaysArrive = moveTarget.epsilonEquals(unit.tileX() * tilesize, unit.tileY() * tilesize);
+                alwaysArrive = moveTarget.epsilonEquals(Hex.worldX(unit.tileX(), unit.tileY()), Hex.worldY(unit.tileY()));
                 //we've reached the final point if the returned coordinate is equal to the supplied input
                 isFinalPoint &= offsetedDestination.epsilonEquals(moveTarget, 4.1f);
 
                 //if the path is invalid, stop trying and record the end as unreachable
-                if(unit.team.isAI() && (unreachable || unit.isPathImpassable(World.toTile(offsetedDestination.x), World.toTile(offsetedDestination.y)))){
+                if(unit.team.isAI() && (unreachable || unit.isPathImpassable(Hex.worldToTileX(offsetedDestination.x, offsetedDestination.y), Hex.worldToTileY(offsetedDestination.x, offsetedDestination.y)))){
                     if(attackTarget instanceof Building build){
                         unreachableBuildings.addUnique(build.pos());
                     }

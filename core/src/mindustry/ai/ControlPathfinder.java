@@ -320,8 +320,8 @@ public class ControlPathfinder implements Runnable{
 
                     for(var fields : controlPath.fieldList){
                         try{
-                            int mx = World.toTile(Core.input.mouseWorldX());
-                            int my = World.toTile(Core.input.mouseWorldY());
+                            int mx = Hex.worldToTileX(Core.input.mouseWorldX(), Core.input.mouseWorldY());
+                            int my = Hex.worldToTileY(Core.input.mouseWorldX(), Core.input.mouseWorldY());
                             int hoverValue = -100;
                             for(var entry : fields.fields){
                                 int cx = entry.key % controlPath.cwidth, cy = entry.key / controlPath.cwidth;
@@ -331,8 +331,9 @@ public class ControlPathfinder implements Runnable{
                                         Tmp.c1.a = 1f;
                                         Lines.stroke(0.8f, Tmp.c1.fromHsv(value * 3f, 1f, 1f));
                                         Draw.alpha(0.5f);
-                                        Fill.square((x + cx * clusterSize) * tilesize, (y + cy * clusterSize) * tilesize, tilesize / 2f);
-                                        if(mx == (x + cx * clusterSize) && my == (y + cy * clusterSize)){
+                                        int tx = x + cx * clusterSize, ty = y + cy * clusterSize;
+                                        Fill.poly(Hex.worldX(tx, ty), Hex.worldY(ty), 6, Hex.HEX_RADIUS, 30f);
+                                        if(mx == tx && my == ty){
                                             hoverValue = value;
                                         }
                                     }
@@ -1148,16 +1149,16 @@ public class ControlPathfinder implements Runnable{
         tileX = unit.tileX(),
         tileY = unit.tileY(),
         packedPos = world.packArray(tileX, tileY),
-        destX = World.toTile(mainDestination.x),
-        destY = World.toTile(mainDestination.y),
-        actualDestX = World.toTile(destination.x),
-        actualDestY = World.toTile(destination.y),
+        destX = Hex.worldToTileX(mainDestination.x, mainDestination.y),
+        destY = Hex.worldToTileY(mainDestination.x, mainDestination.y),
+        actualDestX = Hex.worldToTileX(destination.x, destination.y),
+        actualDestY = Hex.worldToTileY(destination.x, destination.y),
         actualDestPos = actualDestX + actualDestY * wwidth,
         initialCost = tileOn == null ? 0 : cost.getCost(team, pathfinder.tiles[tileOn.array()]),
         destPos = destX + destY * wwidth;
 
         //do not allow commanding into areas outside the map bounds
-        if(!world.isInMapArea(World.toTile(destination.x), World.toTile(destination.y))){
+        if(!world.isInMapArea(actualDestX, actualDestY)){
             pathResult.move = false;
             pathResult.unreachable = true;
             return pathResult;

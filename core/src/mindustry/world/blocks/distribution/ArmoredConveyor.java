@@ -20,12 +20,11 @@ public class ArmoredConveyor extends Conveyor{
 
     @Override
     public boolean blendsArmored(Tile tile, int rotation, int otherx, int othery, int otherrot, Block otherblock){
-        Point2 p = Hex.nearby(tile.x, tile.y, rotation);
-        Point2 p2 = Hex.nearby(otherx, othery, otherrot);
-        return Point2.equals(p.x, p.y, otherx, othery)
-            || ((!otherblock.rotatedOutput(otherx, othery, tile) && Edges.getFacingEdge(otherblock, otherx, othery, tile) != null &&
-            Edges.getFacingEdge(otherblock, otherx, othery, tile).relativeTo(tile) == rotation) ||
-            (otherblock instanceof Conveyor && otherblock.rotatedOutput(otherx, othery, tile) && Point2.equals(p2.x, p2.y, tile.x, tile.y)));
+        Tile facing = Edges.getFacingEdge(otherblock, otherx, othery, tile);
+        return lookingAt(tile, rotation, otherx, othery, otherblock)
+            || (facing != null && ((!otherblock.rotatedOutput(otherx, othery, tile) &&
+            facing.relativeTo(tile) == rotation) ||
+            (otherblock instanceof Conveyor && otherblock.rotatedOutput(otherx, othery, tile) && Point2.equals(Hex.nearbyX(facing.x, facing.y, otherrot), Hex.nearbyY(facing.y, otherrot), tile.x, tile.y))));
     }
 
     public class ArmoredConveyorBuild extends ConveyorBuild{

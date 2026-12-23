@@ -133,8 +133,8 @@ public abstract class BasicGenerator implements WorldGenerator{
         pass((x, y) -> {
             if(block != Blocks.air){
                 boolean empty = false;
-                for(Point2 p : Geometry.d8){
-                    Tile other = tiles.get(x + p.x, y + p.y);
+                for(int dir = 0; dir < 6; dir++){
+                    Tile other = tiles.get(Hex.nearbyX(x, y, dir), Hex.nearbyY(y, dir));
                     if(other != null && other.block() == Blocks.air){
                         empty = true;
                         break;

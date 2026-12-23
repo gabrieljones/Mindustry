@@ -218,9 +218,8 @@ public class ErekirPlanetGenerator extends PlanetGenerator{
             }
 
             float max = 0;
-            for(Point2 p : Geometry.d8){
-                //TODO I think this is the cause of lag
-                max = Math.max(max, world.getDarkness(x + p.x, y + p.y));
+            for(int dir = 0; dir < 6; dir++){
+                max = Math.max(max, world.getDarkness(Hex.nearbyX(x, y, dir), Hex.nearbyY(y, dir)));
             }
             if(max > 0){
                 block = floor.asFloor().wall;

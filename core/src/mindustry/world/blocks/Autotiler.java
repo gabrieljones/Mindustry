@@ -199,27 +199,31 @@ public interface Autotiler{
     }
 
     default boolean blendsArmored(Tile tile, int rotation, int otherx, int othery, int otherrot, Block otherblock){
-        return Point2.equals(Hex.nearbyX(tile.x, tile.y, rotation), Hex.nearbyY(tile.y, rotation), otherx, othery)
-                || ((!otherblock.rotatedOutput(otherx, othery, tile) && Edges.getFacingEdge(otherblock, otherx, othery, tile) != null &&
-                Edges.getFacingEdge(otherblock, otherx, othery, tile).relativeTo(tile) == rotation) ||
-                (otherblock.rotatedOutput(otherx, othery, tile) && Point2.equals(Hex.nearbyX(otherx, othery, otherrot), Hex.nearbyY(othery, otherrot), tile.x, tile.y)));
+        Tile facing = Edges.getFacingEdge(otherblock, otherx, othery, tile);
+        return lookingAt(tile, rotation, otherx, othery, otherblock)
+                || (facing != null && ((!otherblock.rotatedOutput(otherx, othery, tile) &&
+                facing.relativeTo(tile) == rotation) ||
+                (otherblock.rotatedOutput(otherx, othery, tile) && Point2.equals(Hex.nearbyX(facing.x, facing.y, otherrot), Hex.nearbyY(facing.y, otherrot), tile.x, tile.y))));
     }
 
     /** @return whether this other block is *not* looking at this one. */
     default boolean notLookingAt(Tile tile, int rotation, int otherx, int othery, int otherrot, Block otherblock){
-        return !(otherblock.rotatedOutput(otherx, othery, tile) && Point2.equals(Hex.nearbyX(otherx, othery, otherrot), Hex.nearbyY(othery, otherrot), tile.x, tile.y));
+        if(!otherblock.rotatedOutput(otherx, othery, tile)) return true;
+        Tile facing = Edges.getFacingEdge(otherblock, otherx, othery, tile);
+        return facing == null || !Point2.equals(Hex.nearbyX(facing.x, facing.y, otherrot), Hex.nearbyY(facing.y, otherrot), tile.x, tile.y);
     }
 
     /** @return whether this tile is looking at the other tile, or the other tile is looking at this one.
      * If the other tile does not rotate, it is always considered to be facing this one. */
     default boolean lookingAtEither(Tile tile, int rotation, int otherx, int othery, int otherrot, Block otherblock){
+        Tile facing = Edges.getFacingEdge(otherblock, otherx, othery, tile);
         return
             //block is facing the other
-            Point2.equals(Hex.nearbyX(tile.x, tile.y, rotation), Hex.nearbyY(tile.y, rotation), otherx, othery) ||
+            (facing != null && Point2.equals(Hex.nearbyX(tile.x, tile.y, rotation), Hex.nearbyY(tile.y, rotation), facing.x, facing.y)) ||
             //does not output to rotated direction
             !otherblock.rotatedOutput(otherx, othery, tile) ||
             //other block is facing this one
-            Point2.equals(Hex.nearbyX(otherx, othery, otherrot), Hex.nearbyY(othery, otherrot), tile.x, tile.y);
+            (facing != null && Point2.equals(Hex.nearbyX(facing.x, facing.y, otherrot), Hex.nearbyY(facing.y, otherrot), tile.x, tile.y));
     }
 
     /**

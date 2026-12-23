@@ -12,6 +12,7 @@ import mindustry.async.*;
 import mindustry.content.*;
 import mindustry.core.*;
 import mindustry.gen.*;
+import mindustry.world.*;
 
 public class UnitGroup{
     public Seq<Unit> units = new Seq<>();
@@ -168,11 +169,14 @@ public class UnitGroup{
             Unit unit = units.get(index);
 
             PathCost cost = unit.type.pathCost;
-            int res = ControlPathfinder.raycastFastAvoid(unit.team.id, cost, World.toTile(dest.x), World.toTile(dest.y), World.toTile(x), World.toTile(y));
+            int res = ControlPathfinder.raycastFastAvoid(unit.team.id, cost,
+                Hex.worldToTileX(dest.x, dest.y), Hex.worldToTileY(dest.x, dest.y),
+                Hex.worldToTileX(x, y), Hex.worldToTileY(x, y));
 
             //collision found, make the destination the point right before the collision
             if(res != 0){
-                v1.set(Point2.x(res) * Vars.tilesize - dest.x, Point2.y(res) * Vars.tilesize - dest.y);
+                int rx = Point2.x(res), ry = Point2.y(res);
+                v1.set(Hex.worldX(rx, ry) - dest.x, Hex.worldY(ry) - dest.y);
                 v1.setLength(Math.max(v1.len() - Vars.tilesize - 4f, 0));
                 positions[index * 2] = v1.x;
                 positions[index * 2 + 1] = v1.y;

@@ -342,7 +342,7 @@ public class HudFragment{
             //position
             t.label(() ->
                 (Core.settings.getBool("position") ? player.tileX() + "," + player.tileY() + "\n" : "") +
-                (Core.settings.getBool("mouseposition") ? "[lightgray]" + World.toTile(Core.input.mouseWorldX()) + "," + World.toTile(Core.input.mouseWorldY()) : ""))
+                (Core.settings.getBool("mouseposition") ? "[lightgray]" + Hex.worldToTileX(Core.input.mouseWorldX(), Core.input.mouseWorldY()) + "," + Hex.worldToTileY(Core.input.mouseWorldX(), Core.input.mouseWorldY()) : ""))
             .visible(() -> Core.settings.getBool("position") || Core.settings.getBool("mouseposition"))
             .touchable(Touchable.disabled)
             .style(Styles.outlineLabel)

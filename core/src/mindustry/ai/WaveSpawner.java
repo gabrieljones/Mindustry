@@ -119,7 +119,7 @@ public class WaveSpawner{
     }
 
     public void eachGroundSpawn(Intc2 cons){
-        eachGroundSpawn(-1, (x, y, shock) -> cons.get(World.toTile(x), World.toTile(y)));
+        eachGroundSpawn(-1, (x, y, shock) -> cons.get(Hex.worldToTileX(x, y), Hex.worldToTileY(x, y)));
     }
 
     private void eachGroundSpawn(int filterPos, SpawnConsumer cons){
@@ -147,7 +147,7 @@ public class WaveSpawner{
 
                     //keep moving forward until the max step amount is reached
                     while(steps++ < maxSteps){
-                        int tx = World.toTile(core.x + Tmp.v1.x), ty = World.toTile(core.y + Tmp.v1.y);
+                        int tx = Hex.worldToTileX(core.x + Tmp.v1.x, core.y + Tmp.v1.y), ty = Hex.worldToTileY(core.x + Tmp.v1.x, core.y + Tmp.v1.y);
                         any = false;
                         Geometry.circle(tx, ty, world.width(), world.height(), 3, (x, y) -> {
                             if(world.solid(x, y)){

@@ -16,6 +16,7 @@ import mindustry.game.EventType.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
 import mindustry.type.*;
+import mindustry.world.*;
 
 import static mindustry.Vars.*;
 
@@ -116,7 +117,7 @@ public class UnitPayload implements Payload{
         if(solid != null){
             Tmp.v1.trns(unit.rotation, 1f);
 
-            int tx = World.toTile(unit.x + Tmp.v1.x), ty = World.toTile(unit.y + Tmp.v1.y);
+            int tx = Hex.worldToTileX(unit.x + Tmp.v1.x, unit.y + Tmp.v1.y), ty = Hex.worldToTileY(unit.x + Tmp.v1.x, unit.y + Tmp.v1.y);
 
             //cannot dump on solid blocks
             if(solid.solid(tx, ty)) return false;

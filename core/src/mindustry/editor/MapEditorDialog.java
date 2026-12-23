@@ -357,7 +357,7 @@ public class MapEditorDialog extends Dialog implements Disposable{
 
             CoreBuild best = player.bestCore();
 
-            player.set(center.x * tilesize, center.y * tilesize);
+            player.set(Hex.worldX(center.x, center.y), Hex.worldY(center.y));
             var unit = (best != null ? ((CoreBlock)best.block).unitType : (state.rules.hasEnv(Env.scorching) ? UnitTypes.evoke : UnitTypes.alpha)).spawn(editor.drawTeam, player.x, player.y);
             unit.spawnedByCore = true;
             player.unit(unit);

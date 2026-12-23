@@ -86,11 +86,11 @@ public class Duct extends Block implements Autotiler{
 
     @Override
     public boolean blendsArmored(Tile tile, int rotation, int otherx, int othery, int otherrot, Block otherblock){
-        return Point2.equals(Hex.nearbyX(tile.x, tile.y, rotation), Hex.nearbyY(tile.y, rotation), otherx, othery)
-            || ((!otherblock.rotatedOutput(otherx, othery, tile) && Edges.getFacingEdge(otherblock, otherx, othery, tile) != null &&
-            Edges.getFacingEdge(otherblock, otherx, othery, tile).relativeTo(tile) == rotation) ||
-
-            ((otherblock.rotatedOutput(otherx, othery, tile)) && (otherblock.isDuct) && Point2.equals(Hex.nearbyX(otherx, othery, otherrot), Hex.nearbyY(othery, otherrot), tile.x, tile.y)));
+        Tile facing = Edges.getFacingEdge(otherblock, otherx, othery, tile);
+        return lookingAt(tile, rotation, otherx, othery, otherblock)
+            || (facing != null && ((!otherblock.rotatedOutput(otherx, othery, tile) &&
+            facing.relativeTo(tile) == rotation) ||
+            ((otherblock.rotatedOutput(otherx, othery, tile)) && (otherblock.isDuct) && Point2.equals(Hex.nearbyX(facing.x, facing.y, otherrot), Hex.nearbyY(facing.y, otherrot), tile.x, tile.y))));
     }
 
     @Override

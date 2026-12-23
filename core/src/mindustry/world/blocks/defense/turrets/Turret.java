@@ -546,8 +546,8 @@ public class Turret extends ReloadTurret{
             }
 
             if(rotate){
-                //sync underlying rotation; 0-3 rotation is a shadowed field
-                ((Building)this).rotation = Mathf.mod(Mathf.round(rotation / 90f), 4);
+                //sync underlying rotation; 0-5 hex rotation is a shadowed field
+                ((Building)this).rotation = Hex.angleToDir(rotation);
             }
 
             handleReload();
