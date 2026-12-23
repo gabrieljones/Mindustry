@@ -171,7 +171,7 @@ public class TileableLogicDisplay extends LogicDisplay{
             //don't even bother processing anything when displays are off.
             if(!Vars.renderer.drawDisplays) {
                 Draw.rect(backRegion, x, y);
-                Draw.rect(tileRegion[TileBitmask.values[bits]], x, y);
+                Draw.rect(tileRegion[TileBitmask.fromHex(bits)], x, y);
                 return;
             }
 
@@ -232,9 +232,9 @@ public class TileableLogicDisplay extends LogicDisplay{
                 Draw.blend();
             }
 
-            if(bits != 255){
+            if(bits != 63){
                 Draw.z(Layer.block + 0.02f);
-                Draw.rect(tileRegion[TileBitmask.values[bits]], x, y);
+                Draw.rect(tileRegion[TileBitmask.fromHex(bits)], x, y);
             }
         }
 

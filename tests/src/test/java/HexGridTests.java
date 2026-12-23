@@ -129,4 +129,14 @@ public class HexGridTests{
             assertEquals(m, Hex.opposite(Hex.opposite(m)));
         }
     }
+
+    @Test
+    void hexAutotileBitmaskMapping(){
+        assertEquals(39, mindustry.world.blocks.TileBitmask.fromHex(0));
+        assertEquals(13, mindustry.world.blocks.TileBitmask.fromHex(63));
+        for(int mask = 0; mask < 64; mask++){
+            int idx = mindustry.world.blocks.TileBitmask.fromHex(mask);
+            assertTrue(idx >= 0 && idx < 47, "Out-of-range TileBitmask index for mask " + mask + ": " + idx);
+        }
+    }
 }

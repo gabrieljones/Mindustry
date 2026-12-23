@@ -137,7 +137,7 @@ public class Wall extends Block{
         @Override
         public void drawCached(){
             if(autotile){
-                TextureRegion region = autotileRegions[TileBitmask.values[autotileBits]];
+                TextureRegion region = autotileRegions[TileBitmask.fromHex(autotileBits)];
                 Draw.rect(region, x, y);
             }else{
                 super.draw();
@@ -152,7 +152,7 @@ public class Wall extends Block{
                 Draw.color(flashColor);
                 Draw.alpha(hit * 0.5f);
                 Draw.blend(Blending.additive);
-                Fill.rect(x, y, tilesize * size, tilesize * size);
+                Fill.poly(x, y, 6, Hex.blockRadius(size), Hex.blockOutlineAngle(size));
                 Draw.blend();
                 Draw.reset();
 

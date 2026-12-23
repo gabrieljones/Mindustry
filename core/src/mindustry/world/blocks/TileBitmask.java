@@ -24,6 +24,29 @@ public class TileBitmask{
     2,  1,  2,  1,  9, 45,  9, 19,  2,  1,  2,  1, 14, 18, 14, 13,
     };
 
+    /** Maps a 6-bit hex neighbor mask (bits 0..5 = E, NE, NW, W, SW, SE) to an index in the 47-tile autotile set. */
+    public static final int[] hexValues = new int[64];
+
+    static{
+        for(int h = 0; h < 64; h++){
+            int d8 = 0;
+            if((h & (1 << 0)) != 0) d8 |= (1 << 0); // E
+            if((h & (1 << 1)) != 0) d8 |= (1 << 1); // NE
+            if((h & (1 << 2)) != 0) d8 |= (1 << 3); // NW
+            if((h & (1 << 3)) != 0) d8 |= (1 << 4); // W
+            if((h & (1 << 4)) != 0) d8 |= (1 << 5); // SW
+            if((h & (1 << 5)) != 0) d8 |= (1 << 7); // SE
+            // Bridge virtual N/S cardinal bits when either upper/lower hex neighbor is connected
+            if((h & ((1 << 1) | (1 << 2))) != 0) d8 |= (1 << 2); // N
+            if((h & ((1 << 4) | (1 << 5))) != 0) d8 |= (1 << 6); // S
+            hexValues[h] = values[d8];
+        }
+    }
+
+    public static int fromHex(int hexBits){
+        return hexValues[hexBits & 63];
+    }
+
     public static TextureRegion[] load(String name){
         var regions = new TextureRegion[47];
         for(int i = 0; i < 47; i++){

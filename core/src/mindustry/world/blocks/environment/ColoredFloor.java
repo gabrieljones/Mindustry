@@ -82,7 +82,7 @@ public class ColoredFloor extends Floor{
                     bits |= (1 << i);
                 }
             }
-            var region = autotileRegions[TileBitmask.values[bits]];
+            var region = autotileRegions[TileBitmask.fromHex(bits)];
             float s = Vars.tilesize/2f;
             float x = tile.worldx(), y = tile.worldy();
 

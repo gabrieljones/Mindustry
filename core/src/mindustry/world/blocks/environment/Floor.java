@@ -278,7 +278,7 @@ public class Floor extends Block{
                 }
             }
 
-            int bit = TileBitmask.values[bits];
+            int bit = TileBitmask.fromHex(bits);
             TextureRegion region = bit == 13 && autotileMidVariants > 1 ? autotileMidRegions[variant(tile.x, tile.y, autotileMidRegions.length)] : regions[bit];
 
             Draw.rect(region, tile.worldx(), tile.worldy());
@@ -385,6 +385,9 @@ public class Floor extends Block{
         drawBlended(tile, true);
     }
 
+    private static final int[] hexEdgeRx = {0, 0, 2, 2, 2, 0};
+    private static final int[] hexEdgeRy = {1, 0, 0, 1, 2, 2};
+
     protected void drawBlended(Tile tile, boolean checkId){
         //prioritize the "actual" floor over other floors to fix weird square corners
         blenders.sort(a -> a.id + (tile.floor() != this && a == tile.floor() ? 99999 : 0));
@@ -399,7 +402,7 @@ public class Floor extends Block{
                 Floor ob = (this == tile.floor() || other.overlay() == Blocks.air ? other.floor() : other.overlay());
 
                 if(ob == block && (!checkId || dirs[i] == block.id)){
-                    TextureRegion region = block.edge(tile.x, tile.y, 1 - point.x, 1 - point.y);
+                    TextureRegion region = block.edge(tile.x, tile.y, hexEdgeRx[i], hexEdgeRy[i]);
                     Draw.rect(region, tile.worldx(), tile.worldy());
                 }
             }

@@ -28,7 +28,12 @@ public class HexagonConverter{
 
             input.walk(f -> {
                 if(f.extEquals("png")){
-                    if(f.path().contains("conveyor") || f.path().contains("conduit") || f.path().contains("duct") || f.path().contains("autotile")){
+                    String path = f.path().replace('\\', '/');
+                    String name = f.nameWithoutExtension();
+                    if(path.contains("conveyor") || path.contains("conduit") || path.contains("duct") || path.contains("autotile")
+                        || path.contains("character-overlay") || path.contains("environment/cliff")
+                        || name.equals("edge") || name.equals("edge-stencil") || name.endsWith("-edge") || name.endsWith("-edge-glow")
+                        || name.contains("-shadow") || name.contains("-thruster")){
                         return;
                     }
 
@@ -41,6 +46,9 @@ public class HexagonConverter{
 
                     Pixmap pix = new Pixmap(f);
                     try{
+                        if(pix.width != pix.height){
+                            return;
+                        }
                         Pixmap hex = process(pix);
 
                         // 3. Ensure the sub-directories exist in the destination
@@ -50,7 +58,7 @@ public class HexagonConverter{
                         hex.dispose();
                         Log.info("Processed @ -> @", f.name(), relPath);
                     }catch(Exception e){
-                        Log.err("Failed to process @", f.name(), e);
+                        Log.err("Failed to process " + f.name(), e);
                     }finally{
                         pix.dispose();
                     }
@@ -110,20 +118,17 @@ public class HexagonConverter{
         }
 
         // Output Hexagon dimensions (Pointy Topped)
-        // Let side length R = w.
-        // Width = sqrt(3) * R.
-        // Height = 2 * R.
-
-        int R = (int)(w / 1.85f);
-        int outW = (int)Math.ceil(Math.sqrt(3) * R);
-        int outH = 2 * R;
+        // Flat-to-flat width = w (= sqrt(3) * R), so R = w / sqrt(3) and height = 2 * R.
+        float sqrt3 = (float)Math.sqrt(3);
+        float R = w / sqrt3;
+        int outW = w;
+        int outH = (int)Math.ceil(2f * R);
 
         Pixmap out = new Pixmap(outW, outH);
 
         // Center of hexagon in output image
         float cx = outW / 2f;
         float cy = outH / 2f;
-        float sqrt3 = (float)Math.sqrt(3);
 
         out.each((x, y) -> {
             float dx = x - cx;
@@ -472,11 +477,11 @@ public class HexagonConverter{
 
     public static Pixmap processCluster(Pixmap input, int size){
         int radius = size - 1;
-        float hexR = 17f;
-        float hexW = (float)(Math.sqrt(3) * hexR);
+        float hexR = 32f / (float)Math.sqrt(3);
+        float hexW = 32f;
 
-        int outW = (int)Math.ceil((radius * 2 + 1) * hexW);
-        int outH = (int)((radius * 3 + 2) * hexR) + 1;
+        int outW = (radius * 2 + 1) * 32;
+        int outH = (int)Math.ceil((radius * 3 + 2) * hexR);
 
         Pixmap out = new Pixmap(outW, outH);
         float cx = outW / 2f, cy = outH / 2f;

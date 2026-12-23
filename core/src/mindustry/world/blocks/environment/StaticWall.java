@@ -46,7 +46,7 @@ public class StaticWall extends Prop{
                 }
             }
 
-            int bit = TileBitmask.values[bits];
+            int bit = TileBitmask.fromHex(bits);
 
             TextureRegion region = bit == 13 && autotileMidVariants > 1 ? autotileMidRegions[variant(tile.x, tile.y, autotileMidRegions.length)] : autotileRegions[bit];
 
